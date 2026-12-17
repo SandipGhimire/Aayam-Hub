@@ -1,0 +1,47 @@
+{
+  "name": "personal-app-frontend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc -b && vite build",
+    "preview": "vite preview",
+    "type-check": "vue-tsc -b",
+    "wefter:build:before": "pnpm build",
+    "sync": "pnpm build && wefter sync",
+    "android": "wefter run android --watch",
+    "ios": "wefter run ios --watch"
+  },
+  "dependencies": {
+    "@lucide/vue": "^1.96.0",
+    "@tailwindcss/vite": "^4.3.5",
+    "@wefterjs/app": "^1.0.0",
+    "@wefterjs/biometric": "^1.0.0",
+    "@wefterjs/clipboard": "^1.0.0",
+    "@wefterjs/core": "1.0.1",
+    "@wefterjs/dialog": "^1.0.0",
+    "@wefterjs/haptics": "^1.0.1",
+    "@wefterjs/network": "^1.0.0",
+    "@wefterjs/scanner": "^1.0.0",
+    "@wefterjs/secure-storage": "^1.0.0",
+    "@wefterjs/share": "^1.0.0",
+    "@wefterjs/storage": "^1.0.0",
+    "axios": "^1.23.0",
+    "otpauth": "^9.6.0",
+    "pinia": "^4.1.1",
+    "tailwindcss": "^4.3.5",
+    "vue": "^3.5.48",
+    "vue-router": "^5.7.6"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@vitejs/plugin-vue": "^6.1.2",
+    "@vue/tsconfig": "^0.9.1",
+    "@wefterjs/cli": "1.0.3",
+    "@wefterjs/devtools": "1.0.1",
+    "typescript": "~6.0.3",
+    "vite": "^8.4.6",
+    "vue-tsc": "^3.4.4"
+  }
+}

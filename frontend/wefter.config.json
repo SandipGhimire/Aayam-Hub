@@ -1,0 +1,26 @@
+{
+  "plugins": [
+    "@wefterjs/app",
+    "@wefterjs/biometric",
+    "@wefterjs/clipboard",
+    "@wefterjs/dialog",
+    "@wefterjs/haptics",
+    "@wefterjs/network",
+    "@wefterjs/scanner",
+    "@wefterjs/secure-storage",
+    "@wefterjs/share",
+    "@wefterjs/storage"
+  ],
+  "pluginsDir": "node_modules",
+  "webDir": "dist",
+  "pluginConfig": {},
+  "environments": {
+    "development": {
+      "appId": "dev.sandip.personalapp",
+      "appName": "PersonalApp"
+    }
+  },
+  "permissions": {
+    "camera": "PersonalApp uses the camera to scan 2FA QR codes."
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "plugins": {
+    "app": {
+      "resolved": "1.0.0",
+      "integrity": "sha256-83f4b6272f4b027f84bbaa3d59305866053573864fd7c517eda12dc91f8f790c"
+    },
+    "biometric": {
+      "resolved": "1.0.0",
+      "integrity": "sha256-571e2982f8f3677be2206cc5437549308ec99de0e95a574ff914f35dd1f2780b"
+    },
+    "clipboard": {
+      "resolved": "1.0.0",
+      "integrity": "sha256-88afccd378ad973d0cac91fbeab754a4cac9f4e5685cbc774120d21d65ff4a70"
+    },
+    "dialog": {
+      "resolved": "1.0.0",
+      "integrity": "sha256-c97fbdc9de7a11a43a22c8541801432ee136e865c250d99b9c74da329b6c61b9"
+    },
+    "haptics": {
+      "resolved": "1.0.1",
+      "integrity": "sha256-2572cf0a7af8b2cc804851d717af66e2bf50d442847899923e42ebcd71ee8137"
+    },
+    "network": {
+      "resolved": "1.0.0",
+      "integrity": "sha256-706fe8aa02e2caa6cd7f1b26f9951cf5b2a2e69bf9f03db03aeec2fa219d1514"
+    },
+    "scanner": {
+      "resolved": "1.0.0",
+      "integrity": "sha256-63788e8d80338118f7897165eb1098e3473a41934aa7884562598d9e74c01c43"
+    },
+    "secure-storage": {
+      "resolved": "1.0.0",
+      "integrity": "sha256-f445e5e0d13e66554c4c042074ad95e4592a47d79be42dc98b10243570d20652"
+    },
+    "share": {
+      "resolved": "1.0.0",
+      "integrity": "sha256-3a8ca3a6a81866a381945f8e992b07077e8887a2791a10e688d4d34017e1559c"
+    },
+    "storage": {
+      "resolved": "1.0.0",
+      "integrity": "sha256-b8cb48d75c5642cd64b13792e53c2c3081284f6396be3f7505194fdb6cbea8aa"
+    }
+  },
+  "syncedAt": "2026-12-25T08:01:03.233Z"
+}
