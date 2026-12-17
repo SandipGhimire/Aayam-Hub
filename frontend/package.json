@@ -4,14 +4,14 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "wefter run android --watch",
     "build": "vue-tsc -b && vite build",
     "preview": "vite preview",
     "type-check": "vue-tsc -b",
     "wefter:build:before": "pnpm build",
     "sync": "pnpm build && wefter sync",
-    "android": "wefter run android --watch",
-    "ios": "wefter run ios --watch"
+    "ios": "wefter run ios --watch",
+    "dev:web": "vite"
   },
   "dependencies": {
     "@lucide/vue": "^1.96.0",

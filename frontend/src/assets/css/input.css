@@ -1,0 +1,8 @@
+@layer components {
+  .input {
+    /* 16px text: iOS zooms the page when a smaller input gets focus. */
+    @apply w-full rounded-lg border border-line bg-surface px-3.5 py-3 text-base text-paper transition-colors;
+    @apply placeholder:text-ash/60 focus:border-signal focus:outline-none;
+    @apply aria-invalid:border-danger disabled:opacity-60;
+  }
+}

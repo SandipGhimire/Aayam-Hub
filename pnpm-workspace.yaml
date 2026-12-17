@@ -1,3 +1,7 @@
+packages:
+  - frontend
+  - backend
+
 # esbuild works without its install script, so the script is not run.
 allowBuilds:
   esbuild: false

@@ -1,0 +1,29 @@
+@import "tailwindcss";
+
+/* Dark is the only theme, so these are the final colours and no `dark:` variants are needed. */
+@theme {
+  --color-ink: #0a0d12;
+  --color-panel: #12161d;
+  --color-surface: #1a2029;
+  --color-line: #232a35;
+
+  --color-paper: #edf1f6;
+  --color-ash: #98a1b0;
+
+  --color-signal: #7ec1f0;
+  --color-signal-strong: #a5d5f7;
+  --color-danger: #f58a8a;
+  --color-success: #7fd6a4;
+
+  --font-sans: ui-sans-serif, system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Roboto Mono", Menlo, monospace;
+}
+
+/* Wefter sets these variables on the phone, where `env()` is not reliable. Browsers use `env()`. */
+@utility pt-safe-* {
+  padding-top: max(var(--wefter-safe-area-top, env(safe-area-inset-top, 0px)), --spacing(--value(number)));
+}
+
+@utility pb-safe-* {
+  padding-bottom: max(var(--wefter-safe-area-bottom, env(safe-area-inset-bottom, 0px)), --spacing(--value(number)));
+}

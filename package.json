@@ -1,0 +1,19 @@
+{
+  "name": "personal-app",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.16.1",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "pnpm -C frontend build",
+    "type-check": "pnpm -r run type-check",
+    "test": "pnpm -C backend test",
+    "sync": "pnpm -C frontend sync",
+    "db:seed": "pnpm -C backend db:seed",
+    "user:set": "pnpm -C backend user:set",
+    "dev:web": "node scripts/dev.mjs web",
+    "dev:backend": "pnpm -C backend dev",
+    "dev:app": "pnpm -C frontend dev"
+  }
+}

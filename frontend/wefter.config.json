@@ -13,6 +13,11 @@
   ],
   "pluginsDir": "node_modules",
   "webDir": "dist",
+  "icon": "resources/icon.png",
+  "launchBackground": "#0a0d12",
+  "systemBars": {
+    "icons": "light"
+  },
   "pluginConfig": {},
   "environments": {
     "development": {
