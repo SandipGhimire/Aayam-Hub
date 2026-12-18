@@ -1,0 +1,40 @@
+meta {
+  name: Add Account
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/authenticator/accounts
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "workspaceId": "{{workspaceId}}",
+    "name": "Discord",
+    "username": "demo",
+    "secret": "JBSWY3DPEHPK3PXP",
+    "algorithm": "SHA1",
+    "digits": 6,
+    "period": 30,
+    "pinned": false
+  }
+}
+
+vars:post-response {
+  accountId: res.body.data.id
+}
+
+assert {
+  res.status: eq 201
+}
+
+docs {
+  Run Get All first. Only workspaceId, name and secret are required. Remembers the new account for the next two.
+}

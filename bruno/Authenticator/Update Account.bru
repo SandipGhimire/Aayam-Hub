@@ -1,0 +1,32 @@
+meta {
+  name: Update Account
+  type: http
+  seq: 6
+}
+
+patch {
+  url: {{baseUrl}}/authenticator/accounts/{{accountId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "name": "Discord (main)",
+    "username": "demo",
+    "pinned": true
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.pinned: eq true
+}
+
+docs {
+  Changes the account from Add Account. Send workspaceId to move it. The secret, algorithm, digits and period are fixed.
+}

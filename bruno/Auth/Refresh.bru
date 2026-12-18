@@ -1,0 +1,31 @@
+meta {
+  name: Refresh
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/auth/refresh
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "refreshToken": "{{refreshToken}}"
+  }
+}
+
+vars:post-response {
+  accessToken: res.body.data.accessToken
+  refreshToken: res.body.data.refreshToken
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Replaces the refresh token. The old one still works until its replacement is used, in case the reply was lost.
+  After that, using it again ends the login on this device.
+}

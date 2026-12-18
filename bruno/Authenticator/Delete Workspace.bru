@@ -1,0 +1,23 @@
+meta {
+  name: Delete Workspace
+  type: http
+  seq: 4
+}
+
+delete {
+  url: {{baseUrl}}/authenticator/workspaces/{{newWorkspaceId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Deletes the workspace from Add Workspace and every account in it. The last workspace cannot be deleted.
+}

@@ -1,28 +1,31 @@
-import cors from "cors";
-import express from "express";
-import helmet from "helmet";
+import { createApp } from "./app.ts";
+import { closeDatabase, runMigrations } from "./config/db.ts";
+import { env } from "./config/env.ts";
+import { logger } from "./utils/logger.ts";
 
-const app = express();
-const port = Number(process.env.PORT ?? 3001);
+try {
+    runMigrations();
+    logger.success("Database ready");
+} catch (error) {
+    logger.error("Could not prepare the database", error);
+    process.exit(1);
+}
 
-app.use(helmet());
-app.use(cors());
-app.use(express.json());
-
-app.get("/", (_req, res) => {
-  res.json({
-    name: "PersonalApp API",
-    status: "ok",
-  });
+const server = createApp().listen(env.PORT, (error) => {
+    if (error) {
+        logger.error(`Could not start on port ${env.PORT}: ${error.message}`);
+        process.exit(1);
+    }
+    logger.success(`PersonalApp backend listening on http://localhost:${env.PORT}`);
 });
 
-app.get("/api/health", (_req, res) => {
-  res.json({
-    ok: true,
-    timestamp: new Date().toISOString(),
-  });
-});
-
-app.listen(port, () => {
-  console.log(`PersonalApp backend listening on http://localhost:${port}`);
-});
+for (const signal of ["SIGINT", "SIGTERM"] as const) {
+    process.once(signal, () => {
+        logger.info("Shutting down");
+        server.close(() => {
+            closeDatabase();
+            process.exit(0);
+        });
+        server.closeAllConnections();
+    });
+}

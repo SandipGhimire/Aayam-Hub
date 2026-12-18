@@ -1,0 +1,23 @@
+meta {
+  name: Delete Account
+  type: http
+  seq: 7
+}
+
+delete {
+  url: {{baseUrl}}/authenticator/accounts/{{accountId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Deletes the account from Add Account. This cannot be undone.
+}

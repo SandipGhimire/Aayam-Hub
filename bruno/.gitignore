@@ -1,0 +1,4 @@
+# Only the example environment is shared. Your own ones hold real passwords.
+environments/*
+!environments/Example.bru
+.env

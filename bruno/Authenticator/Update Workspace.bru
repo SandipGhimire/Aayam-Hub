@@ -1,0 +1,31 @@
+meta {
+  name: Update Workspace
+  type: http
+  seq: 3
+}
+
+patch {
+  url: {{baseUrl}}/authenticator/workspaces/{{newWorkspaceId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "name": "Private",
+    "color": "#a78bfa"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.name: eq Private
+}
+
+docs {
+  Changes the workspace from Add Workspace. Send only the fields you want to change.
+}

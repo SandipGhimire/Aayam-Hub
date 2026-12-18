@@ -1,0 +1,28 @@
+meta {
+  name: Get All
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/authenticator
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+vars:post-response {
+  workspaceId: res.body.data.workspaces[0].id
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.workspaces: isNotEmpty
+}
+
+docs {
+  Every workspace and every 2FA account. Remembers the first workspace, which Add Account uses.
+}

@@ -1,0 +1,21 @@
+import { Router } from "express";
+import { authRoutes } from "./auth.routes.ts";
+import { authenticatorRoutes } from "./authenticator.routes.ts";
+
+export function apiRoutes(): Router {
+    const router = Router();
+
+    // Responses carry tokens and secrets, so nothing between here and the app may keep them.
+    router.use((_req, res, next) => {
+        res.set("Cache-Control", "no-store");
+        next();
+    });
+
+    router.get("/health", (_req, res) => {
+        res.json({ ok: true, timestamp: new Date().toISOString() });
+    });
+    router.use("/auth", authRoutes());
+    router.use("/authenticator", authenticatorRoutes());
+
+    return router;
+}
