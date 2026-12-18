@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
 
-import { isBiometricAvailable } from "@/core/native/biometric";
+import { isBiometricAvailable } from "@/core/native/security";
 import { isNative } from "@/core/native/platform";
 import { errorMessage } from "@/core/utils/error.util";
 import { useAuthStore } from "@/stores/Auth/auth.store";

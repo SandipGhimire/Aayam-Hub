@@ -1,4 +1,4 @@
-import { secureStore } from "@/core/native/secureStore";
+import { secureStore } from "@/core/native/storage";
 import { isNative } from "@/core/native/platform";
 import type { AuthSession } from "@/core/types/auth/auth.type";
 

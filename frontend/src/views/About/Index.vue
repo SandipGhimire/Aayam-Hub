@@ -2,7 +2,7 @@
 import { ExternalLink } from "@lucide/vue";
 
 import { profile } from "@/core/app/profile";
-import { openLink } from "@/core/native/links";
+import { openLink } from "@/core/native/device";
 import { getNameInitials } from "@/core/utils/common.util";
 import { version } from "../../../package.json";
 </script>

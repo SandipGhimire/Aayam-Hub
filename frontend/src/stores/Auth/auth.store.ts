@@ -12,7 +12,7 @@ import {
   rememberSession,
   setSession,
 } from "@/core/app/jwt";
-import { isBiometricAvailable, requestBiometric } from "@/core/native/biometric";
+import { isBiometricAvailable, requestBiometric } from "@/core/native/security";
 import { isNative } from "@/core/native/platform";
 import type { ApiResponse } from "@/core/types/app/api.type";
 import type { AuthUser, LoginInput, LoginResult } from "@/core/types/auth/auth.type";
