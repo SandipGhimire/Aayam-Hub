@@ -11,7 +11,8 @@
     "wefter:build:before": "pnpm build",
     "sync": "pnpm build && wefter sync",
     "ios": "wefter run ios --watch",
-    "dev:web": "vite"
+    "dev:web": "vite",
+    "test": "vitest run"
   },
   "dependencies": {
     "@lucide/vue": "^1.96.0",
@@ -30,18 +31,21 @@
     "axios": "^1.23.0",
     "otpauth": "^9.6.0",
     "pinia": "^4.1.1",
+    "qrcode": "^1.5.4",
     "tailwindcss": "^4.3.5",
     "vue": "^3.5.48",
     "vue-router": "^5.7.6"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
+    "@types/qrcode": "^1.5.6",
     "@vitejs/plugin-vue": "^6.1.2",
     "@vue/tsconfig": "^0.9.1",
     "@wefterjs/cli": "1.0.3",
     "@wefterjs/devtools": "1.0.1",
     "typescript": "~6.0.3",
     "vite": "^8.4.6",
+    "vitest": "^5.1.2",
     "vue-tsc": "^3.4.4"
   }
 }
