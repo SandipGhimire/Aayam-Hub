@@ -21,7 +21,9 @@ export const useOverlayStore = defineStore("overlay", () => {
     return close !== undefined;
   }
 
-  return { add, remove, closeTop };
+  const hasOpen = () => stack.length > 0;
+
+  return { add, remove, closeTop, hasOpen };
 });
 
 /** Registers the calling component's overlay for as long as it is open. */

@@ -24,6 +24,10 @@
   padding-top: max(var(--wefter-safe-area-top, env(safe-area-inset-top, 0px)), --spacing(--value(number)));
 }
 
+@utility bottom-safe-* {
+  bottom: calc(var(--wefter-safe-area-bottom, env(safe-area-inset-bottom, 0px)) + --spacing(--value(number)));
+}
+
 @utility pb-safe-* {
   padding-bottom: max(var(--wefter-safe-area-bottom, env(safe-area-inset-bottom, 0px)), --spacing(--value(number)));
 }

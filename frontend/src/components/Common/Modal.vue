@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { X } from "@lucide/vue";
 import { nextTick, useId, useTemplateRef, watch } from "vue";
+
 import { useOverlay } from "@/stores/App/overlay.store";
 
 defineProps<{ title: string }>();
@@ -39,7 +41,17 @@ watch(
         tabindex="-1"
         class="panel pb-safe-6 relative max-h-[85dvh] w-full overflow-y-auto rounded-t-2xl border border-line bg-panel px-6 pt-6 outline-none sm:max-w-md sm:rounded-2xl"
       >
-        <h2 :id="titleId" class="text-lg font-semibold">{{ title }}</h2>
+        <div class="flex items-start gap-3">
+          <h2 :id="titleId" class="min-w-0 flex-1 text-lg font-semibold break-words">{{ title }}</h2>
+          <button
+            type="button"
+            aria-label="Close"
+            class="-mt-2 -mr-3 flex size-11 shrink-0 items-center justify-center rounded-lg text-ash hover:bg-surface hover:text-paper"
+            @click="isOpen = false"
+          >
+            <X :size="20" />
+          </button>
+        </div>
         <slot />
       </section>
     </div>
