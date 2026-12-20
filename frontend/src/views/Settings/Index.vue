@@ -4,9 +4,11 @@ import { computed, onMounted, ref } from "vue";
 import { isBiometricAvailable } from "@/core/native/security";
 import { isNative } from "@/core/native/platform";
 import { errorMessage } from "@/core/utils/error.util";
+import { LOCK_OPTIONS, useSettingsStore } from "@/stores/App/settings.store";
 import { useAuthStore } from "@/stores/Auth/auth.store";
 
 const auth = useAuthStore();
+const settings = useSettingsStore();
 
 const isAvailable = ref(false);
 const isBusy = ref(false);
@@ -14,7 +16,7 @@ const message = ref("");
 
 const hint = computed(() => {
   if (!isAvailable.value && !auth.isBiometricOn) return "Set up a screen lock on this phone first.";
-  return "Open the app with your fingerprint, face or phone PIN. It locks 30 seconds after you leave it.";
+  return "Open the app with your fingerprint, face or phone PIN.";
 });
 
 onMounted(async () => {
@@ -51,6 +53,13 @@ async function toggle(): Promise<void> {
           @toggle="toggle"
         />
       </div>
+      <SelectField
+        v-if="auth.isBiometricOn"
+        v-model="settings.lockAfterMs"
+        label="Lock after leaving the app"
+        :options="LOCK_OPTIONS"
+        class="p-4"
+      />
     </Panel>
 
     <Panel title="Account">

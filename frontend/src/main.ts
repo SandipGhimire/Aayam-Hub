@@ -9,6 +9,7 @@ import { setupComponents } from "./core/setup/components.setup";
 import { setupLifecycle } from "./core/setup/lifecycle.setup";
 import { setupRouter } from "./core/setup/router.setup";
 import router from "./router";
+import { useSettingsStore } from "./stores/App/settings.store";
 import { useAuthStore } from "./stores/Auth/auth.store";
 
 const app = createApp(App).use(createPinia());
@@ -18,9 +19,7 @@ setupRouter(router);
 setupLifecycle();
 
 // The route guards need to know whether someone is signed in.
-void useAuthStore()
-  .restore()
-  .then(() => {
-    app.use(router).mount("#app");
-    return hideSplashWhenReady(router);
-  });
+void Promise.all([useSettingsStore().load(), useAuthStore().restore()]).then(() => {
+  app.use(router).mount("#app");
+  return hideSplashWhenReady(router);
+});

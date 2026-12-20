@@ -1,12 +1,14 @@
 import { App } from "@wefterjs/app";
 import { onBack } from "@wefterjs/core";
 
+import { type Absence, createAwayTimer, isAutoLockPaused } from "@/core/native/security";
 import { isNative } from "@/core/native/platform";
 import { useOverlayStore } from "@/stores/App/overlay.store";
+import { useSettingsStore } from "@/stores/App/settings.store";
 import { useAuthStore } from "@/stores/Auth/auth.store";
 
-/** How long the app may be in the background before it locks. */
-export const LOCK_AFTER_MS = 30_000;
+/** Longest a file picker or another system screen the app opened may keep it unlocked. */
+const SYSTEM_SCREEN_LIMIT_MS = 120_000;
 
 /** Listens for Escape, the back button, and the app leaving and returning. */
 export function setupLifecycle(): void {
@@ -28,14 +30,32 @@ export function setupLifecycle(): void {
     return overlays.closeTop();
   });
 
-  // Only `background` counts: `inactive` is also sent when a system prompt covers the app.
-  let leftAt: number | null = null;
+  setupAutoLock();
+}
+
+function setupAutoLock(): void {
+  const auth = useAuthStore();
+  const settings = useSettingsStore();
+  const timer = createAwayTimer();
+
+  function lockAfter(absence: Absence | null): void {
+    if (!absence) return;
+    const limit = isAutoLockPaused()
+      ? Math.max(settings.lockAfterMs, SYSTEM_SCREEN_LIMIT_MS)
+      : settings.lockAfterMs;
+    // With "at once", a system prompt that only covers the app must not lock it.
+    if (absence.duration >= limit && (limit > 0 || absence.wasInBackground)) auth.lock();
+  }
+
   App.onStateChange(({ state }) => {
-    if (state === "background") {
-      leftAt ??= Date.now();
-    } else if (state === "active" && leftAt !== null) {
-      if (Date.now() - leftAt >= LOCK_AFTER_MS) auth.lock();
-      leftAt = null;
-    }
+    if (state === "active") lockAfter(timer.comeBack());
+    else timer.leave(state === "background");
   });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) timer.leave();
+    else lockAfter(timer.comeBack());
+  });
+  setInterval(() => {
+    if (!document.hidden) lockAfter(timer.heartbeat());
+  }, 1000);
 }
