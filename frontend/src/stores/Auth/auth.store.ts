@@ -5,6 +5,7 @@ import { api, publicApi, setSessionEndHandler } from "@/core/app/api";
 import { auth } from "@/core/app/endpoints";
 import {
   clearSession,
+  expireSession,
   forgetSession,
   getSession,
   isSessionRemembered,
@@ -32,6 +33,9 @@ export const useAuthStore = defineStore("auth", () => {
   /** Why the user has to sign in again. */
   const notice = ref("");
 
+  /** The server ended the session, but the phone's saved codes can still be used. */
+  const needsSignIn = ref(false);
+
   const isSignedIn = computed(() => user.value !== null);
 
   function reset(message = ""): void {
@@ -39,10 +43,20 @@ export const useAuthStore = defineStore("auth", () => {
     isLocked.value = false;
     isBiometricOn.value = false;
     shouldOfferBiometric.value = false;
+    needsSignIn.value = false;
     notice.value = message;
   }
 
-  setSessionEndHandler(() => reset("Your session has ended. Please sign in again."));
+  setSessionEndHandler(async () => {
+    // Being signed out must not take away the codes on the phone, for example while travelling.
+    if (isNative && isBiometricOn.value) {
+      needsSignIn.value = true;
+      await expireSession();
+    } else {
+      await clearSession();
+      reset("Your session has ended. Please sign in again.");
+    }
+  });
 
   /** Loads the saved session at start. */
   async function restore(): Promise<void> {
@@ -50,6 +64,7 @@ export const useAuthStore = defineStore("auth", () => {
       const saved = await loadSession();
       if (!saved) return;
       user.value = saved.user;
+      needsSignIn.value = saved.refreshToken === null;
       isBiometricOn.value = isNative;
       isLocked.value = isNative;
       if (!isNative) void checkSession();
@@ -79,10 +94,11 @@ export const useAuthStore = defineStore("auth", () => {
     const { accessToken, refreshToken, user: signedIn } = data.data;
 
     await setSession({ refreshToken, user: signedIn }, accessToken);
-    if (previous) revoke(previous.refreshToken);
+    if (previous?.refreshToken) revoke(previous.refreshToken);
 
     user.value = signedIn;
     notice.value = "";
+    needsSignIn.value = false;
     isLocked.value = false;
     shouldOfferBiometric.value = !isBiometricOn.value && (await isBiometricAvailable());
   }
@@ -115,7 +131,7 @@ export const useAuthStore = defineStore("auth", () => {
 
   async function logout(): Promise<void> {
     const session = getSession();
-    if (session) revoke(session.refreshToken);
+    if (session?.refreshToken) revoke(session.refreshToken);
     try {
       await clearSession();
     } finally {
@@ -129,6 +145,7 @@ export const useAuthStore = defineStore("auth", () => {
     isLocked,
     isBiometricOn,
     shouldOfferBiometric,
+    needsSignIn,
     notice,
     restore,
     login,

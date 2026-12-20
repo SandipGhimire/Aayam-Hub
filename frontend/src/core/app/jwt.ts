@@ -31,6 +31,14 @@ export async function setSession(next: AuthSession, newAccessToken: string): Pro
   if (isRemembered) await secureStore.set(SESSION_KEY, JSON.stringify(next));
 }
 
+/** Keeps the user but drops the tokens, which the server no longer accepts. */
+export async function expireSession(): Promise<void> {
+  if (!session) return;
+  accessToken = null;
+  session = { ...session, refreshToken: null };
+  if (isRemembered) await secureStore.set(SESSION_KEY, JSON.stringify(session));
+}
+
 export async function rememberSession(): Promise<void> {
   if (!session) throw new Error("There is no session to save.");
   await secureStore.set(SESSION_KEY, JSON.stringify(session));

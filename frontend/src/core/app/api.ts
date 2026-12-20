@@ -1,7 +1,7 @@
 import axios, { isAxiosError, type InternalAxiosRequestConfig } from "axios";
 
 import { auth } from "@/core/app/endpoints";
-import { clearSession, getAccessToken, getSession, setSession } from "@/core/app/jwt";
+import { getAccessToken, getSession, setSession } from "@/core/app/jwt";
 import type { ApiResponse } from "@/core/types/app/api.type";
 import type { TokenPair } from "@/core/types/auth/auth.type";
 
@@ -20,10 +20,10 @@ export const publicApi = axios.create(options);
 /** For everything else: adds the access token and renews it when it has expired. */
 export const api = axios.create(options);
 
-let onSessionEnd = () => {};
+let onSessionEnd = async () => {};
 
 /** Sets what happens when the server no longer accepts the session. */
-export function setSessionEndHandler(handler: () => void): void {
+export function setSessionEndHandler(handler: () => Promise<void>): void {
   onSessionEnd = handler;
 }
 
@@ -37,7 +37,7 @@ function refreshTokens(): Promise<void> {
 
 async function requestTokens(): Promise<void> {
   const used = getSession();
-  if (!used) throw new Error("Please sign in.");
+  if (!used?.refreshToken) throw new Error("Please sign in.");
   // The user can sign out, or in again, while the request is running.
   const isCurrent = () => getSession()?.refreshToken === used.refreshToken;
 
@@ -48,8 +48,7 @@ async function requestTokens(): Promise<void> {
   } catch (error) {
     // Only this reply ends a session. Being offline or a server error must not sign the user out.
     if (isAxiosError(error) && error.response?.status === 401 && isCurrent()) {
-      await clearSession();
-      onSessionEnd();
+      await onSessionEnd();
     }
     throw error;
   }

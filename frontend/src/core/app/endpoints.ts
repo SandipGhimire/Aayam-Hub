@@ -5,4 +5,12 @@ export const auth = {
   me: "/auth/me",
 };
 
+export const authenticator = {
+  all: "/authenticator",
+  workspaces: "/authenticator/workspaces",
+  workspace: (id: string) => `/authenticator/workspaces/${id}`,
+  accounts: "/authenticator/accounts",
+  account: (id: string) => `/authenticator/accounts/${id}`,
+};
+
 export const health = "/health";
