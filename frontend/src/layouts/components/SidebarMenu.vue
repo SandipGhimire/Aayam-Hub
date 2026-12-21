@@ -2,6 +2,7 @@
 import { LogOut } from "@lucide/vue";
 
 import { navItems } from "@/core/app/navItems";
+import { signOut } from "@/core/app/signOut";
 import { useAuthStore } from "@/stores/Auth/auth.store";
 
 const auth = useAuthStore();
@@ -26,7 +27,7 @@ const auth = useAuthStore();
       <button
         type="button"
         class="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-sm font-medium text-ash transition-colors hover:bg-surface hover:text-paper"
-        @click="auth.logout"
+        @click="signOut"
       >
         <LogOut :size="19" />
         Sign out

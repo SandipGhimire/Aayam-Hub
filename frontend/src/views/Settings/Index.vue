@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import { ChevronRight } from "@lucide/vue";
 import { computed, onMounted, ref } from "vue";
 
+import { signOut } from "@/core/app/signOut";
 import { isBiometricAvailable } from "@/core/native/security";
 import { isNative } from "@/core/native/platform";
 import { errorMessage } from "@/core/utils/error.util";
@@ -16,7 +18,7 @@ const message = ref("");
 
 const hint = computed(() => {
   if (!isAvailable.value && !auth.isBiometricOn) return "Set up a screen lock on this phone first.";
-  return "Open the app with your fingerprint, face or phone PIN.";
+  return "Open the app with your fingerprint, face or phone PIN. This also keeps your codes on this phone for use without internet.";
 });
 
 onMounted(async () => {
@@ -62,10 +64,23 @@ async function toggle(): Promise<void> {
       />
     </Panel>
 
+    <Panel title="Authenticator">
+      <RouterLink
+        :to="{ name: 'authenticator.transfer' }"
+        class="flex items-center gap-4 rounded-xl p-4 transition-colors hover:bg-surface"
+      >
+        <div class="min-w-0 flex-1">
+          <h3 class="font-medium">Import and export</h3>
+          <p class="mt-0.5 text-sm text-ash">Backup files and Google Authenticator</p>
+        </div>
+        <ChevronRight :size="20" class="shrink-0 text-ash" />
+      </RouterLink>
+    </Panel>
+
     <Panel title="Account">
       <div class="flex flex-wrap items-center justify-between gap-4 p-4">
         <span class="min-w-0 break-all">{{ auth.user?.username }}</span>
-        <AppButton variant="danger" @click="auth.logout">Sign out</AppButton>
+        <AppButton variant="danger" @click="signOut">Sign out</AppButton>
       </div>
     </Panel>
   </div>

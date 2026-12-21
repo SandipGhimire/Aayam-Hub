@@ -1,29 +1,28 @@
 <script setup lang="ts">
-import { KeyRound, Wallet } from "@lucide/vue";
+import { ChevronRight, KeyRound, Wallet } from "@lucide/vue";
 import { onMounted, ref } from "vue";
 
 import { publicApi } from "@/core/app/api";
 import { health } from "@/core/app/endpoints";
+import { useRefresh } from "@/stores/App/refresh.store";
 import { useAuthStore } from "@/stores/Auth/auth.store";
 
 const auth = useAuthStore();
 
-const modules = [
-  { icon: KeyRound, title: "Authenticator", text: "Two-factor codes, also offline" },
-  { icon: Wallet, title: "Account tracking", text: "Your money accounts in one place" },
-];
-
 const server = ref<"checking" | "online" | "offline">("checking");
 const serverLabels = { checking: "Checking", online: "Connected", offline: "Offline" };
 
-onMounted(async () => {
+async function checkServer(): Promise<void> {
   try {
     await publicApi.get(health);
     server.value = "online";
   } catch {
     server.value = "offline";
   }
-});
+}
+
+onMounted(checkServer);
+useRefresh(checkServer);
 </script>
 
 <template>
@@ -34,11 +33,22 @@ onMounted(async () => {
     </div>
 
     <Panel title="Modules">
-      <div v-for="item in modules" :key="item.title" class="flex items-center gap-4 p-4">
-        <component :is="item.icon" :size="22" class="shrink-0 text-signal" />
+      <RouterLink
+        :to="{ name: 'authenticator' }"
+        class="flex items-center gap-4 rounded-t-xl p-4 transition-colors hover:bg-surface"
+      >
+        <KeyRound :size="22" class="shrink-0 text-signal" />
         <div class="min-w-0 flex-1">
-          <h3 class="font-medium">{{ item.title }}</h3>
-          <p class="text-sm text-ash">{{ item.text }}</p>
+          <h3 class="font-medium">Authenticator</h3>
+          <p class="text-sm text-ash">Two-factor codes, also offline</p>
+        </div>
+        <ChevronRight :size="20" class="shrink-0 text-ash" />
+      </RouterLink>
+      <div class="flex items-center gap-4 p-4">
+        <Wallet :size="22" class="shrink-0 text-signal" />
+        <div class="min-w-0 flex-1">
+          <h3 class="font-medium">Account tracking</h3>
+          <p class="text-sm text-ash">Your money accounts in one place</p>
         </div>
         <span class="shrink-0 text-sm text-ash">Coming soon</span>
       </div>
