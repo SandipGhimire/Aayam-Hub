@@ -3,7 +3,6 @@ import { ExternalLink } from "@lucide/vue";
 
 import { profile } from "@/core/app/profile";
 import { openLink } from "@/core/native/device";
-import { getNameInitials } from "@/core/utils/common.util";
 import { version } from "../../../package.json";
 </script>
 
@@ -23,12 +22,7 @@ import { version } from "../../../package.json";
 
     <Panel title="My details">
       <div class="flex items-center gap-4 p-4">
-        <span
-          aria-hidden="true"
-          class="flex size-12 shrink-0 items-center justify-center rounded-full bg-surface font-semibold text-signal"
-        >
-          {{ getNameInitials(profile.name) }}
-        </span>
+        <UserAvatar :size="48" />
         <div>
           <h3 class="font-medium">{{ profile.name }}</h3>
           <p class="text-sm text-ash">{{ profile.role }}</p>

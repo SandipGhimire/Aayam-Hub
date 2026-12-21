@@ -11,6 +11,7 @@ import Panel from "@/components/Common/Panel.vue";
 import SelectField from "@/components/Common/SelectField.vue";
 import Spinner from "@/components/Common/Spinner.vue";
 import ToggleSwitch from "@/components/Common/ToggleSwitch.vue";
+import UserAvatar from "@/components/Common/UserAvatar.vue";
 
 const components = {
   ActionMenu,
@@ -24,6 +25,7 @@ const components = {
   SelectField,
   Spinner,
   ToggleSwitch,
+  UserAvatar,
 };
 
 /** Makes the shared components usable in every template without an import. */
