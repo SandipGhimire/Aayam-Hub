@@ -1,0 +1,43 @@
+meta {
+  name: Add Contra - Load Dollars
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}/money/transactions
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "type": "contra",
+    "date": "2026-12-25",
+    "accountId": "{{bankId}}",
+    "amount": 13500,
+    "toAccountId": "{{dollarId}}",
+    "toAmount": 10000,
+    "price": 13500,
+    "charge": 200,
+    "chargeFrom": "account",
+    "note": "Dollar load"
+  }
+}
+
+vars:post-response {
+  transactionId: res.body.data.id
+}
+
+assert {
+  res.status: eq 201
+}
+
+docs {
+  $100.00 at 135.00, and a charge of 200 rupees that the bank account pays.
+  With chargeFrom "toAccount" the dollar account pays it, and the charge is in cents.
+}

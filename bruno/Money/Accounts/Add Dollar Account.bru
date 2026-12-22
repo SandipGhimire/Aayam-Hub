@@ -1,0 +1,39 @@
+meta {
+  name: Add Dollar Account
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/money/accounts
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "name": "Dollar account",
+    "color": "#f0b429",
+    "type": "bank",
+    "currency": "USD",
+    "openingBalance": 5000,
+    "openingDate": "2026-12-01",
+    "openingPrice": 13500
+  }
+}
+
+vars:post-response {
+  moneyAccountId: res.body.data.id
+}
+
+assert {
+  res.status: eq 201
+}
+
+docs {
+  Opens with $50.00 that cost 135.00 rupees each. Without an opening balance, no price is needed.
+}

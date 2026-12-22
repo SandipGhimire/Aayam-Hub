@@ -1,0 +1,30 @@
+meta {
+  name: Update Transaction
+  type: http
+  seq: 14
+}
+
+patch {
+  url: {{baseUrl}}/money/transactions/{{transactionId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "note": "Changed in Bruno"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.note: eq Changed in Bruno
+}
+
+docs {
+  Changes the transaction you added last.
+}

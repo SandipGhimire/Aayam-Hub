@@ -1,0 +1,38 @@
+meta {
+  name: Get All
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/money?after=0
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+script:post-response {
+  const { accounts, people, categories, revision } = res.getBody().data;
+  const remember = (name, item) => item && bru.setVar(name, item.id);
+  const banks = accounts.filter((item) => item.type === "bank" && item.currency === "NPR");
+  remember("bankId", banks[0]);
+  remember("secondBankId", banks[1]);
+  remember("cashId", accounts.find((item) => item.type === "cash" && item.currency === "NPR"));
+  remember("dollarId", accounts.find((item) => item.currency === "USD"));
+  remember("personId", people[0]);
+  remember("expenseCategoryId", categories.find((item) => item.kind === "expense"));
+  remember("incomeCategoryId", categories.find((item) => item.kind === "income"));
+  bru.setVar("moneyRevision", revision);
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.categories: isNotEmpty
+}
+
+docs {
+  Everything in Money in one reply, which is what the app syncs with. Remembers what the other requests need, and the revision for Get Changes.
+}

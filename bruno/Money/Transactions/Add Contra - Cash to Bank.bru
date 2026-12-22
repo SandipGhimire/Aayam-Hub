@@ -1,0 +1,39 @@
+meta {
+  name: Add Contra - Cash to Bank
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/money/transactions
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "type": "contra",
+    "date": "2026-12-25",
+    "accountId": "{{cashId}}",
+    "amount": 3000,
+    "toAccountId": "{{bankId}}",
+    "toAmount": 3000,
+    "note": "Deposit"
+  }
+}
+
+vars:post-response {
+  transactionId: res.body.data.id
+}
+
+assert {
+  res.status: eq 201
+}
+
+docs {
+  Between your own accounts. Never an income or expense.
+}

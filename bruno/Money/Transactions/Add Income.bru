@@ -1,0 +1,38 @@
+meta {
+  name: Add Income
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/money/transactions
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "type": "income",
+    "date": "2026-12-25",
+    "accountId": "{{bankId}}",
+    "amount": 80000,
+    "categoryId": "{{incomeCategoryId}}",
+    "note": "Salary"
+  }
+}
+
+vars:post-response {
+  transactionId: res.body.data.id
+}
+
+assert {
+  res.status: eq 201
+}
+
+docs {
+  Money into an account. Into a dollar account, also send the price.
+}

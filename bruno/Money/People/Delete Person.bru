@@ -1,0 +1,23 @@
+meta {
+  name: Delete Person
+  type: http
+  seq: 5
+}
+
+delete {
+  url: {{baseUrl}}/money/people/{{addedPersonId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Deletes the person you added last. With transactions it is refused (409): archive it instead.
+}

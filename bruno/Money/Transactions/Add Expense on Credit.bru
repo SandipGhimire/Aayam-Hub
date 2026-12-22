@@ -1,0 +1,38 @@
+meta {
+  name: Add Expense on Credit
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/money/transactions
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "type": "expense",
+    "date": "2026-12-25",
+    "personId": "{{personId}}",
+    "amount": 500,
+    "categoryId": "{{expenseCategoryId}}",
+    "note": "Not paid yet"
+  }
+}
+
+vars:post-response {
+  transactionId: res.body.data.id
+}
+
+assert {
+  res.status: eq 201
+}
+
+docs {
+  Not paid yet: a person instead of an account. It counts as an expense now, and you owe them. Pay it later with Add Give. Income works the same way.
+}

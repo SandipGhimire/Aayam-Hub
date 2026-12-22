@@ -1,0 +1,23 @@
+meta {
+  name: Delete Account
+  type: http
+  seq: 6
+}
+
+delete {
+  url: {{baseUrl}}/money/accounts/{{moneyAccountId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Deletes the account you added last. With transactions it is refused (409): archive it instead.
+}

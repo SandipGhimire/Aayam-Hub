@@ -1,0 +1,30 @@
+meta {
+  name: Update Person
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/money/people/{{addedPersonId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "dueDate": "2027-02-01"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.dueDate: eq 2027-02-01
+}
+
+docs {
+  Changes the person you added last.
+}

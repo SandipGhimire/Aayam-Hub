@@ -1,0 +1,37 @@
+meta {
+  name: Get Transactions - Filtered
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/money/transactions?type=contra&accountId={{bankId}}&from=2026-12-01&to=2026-12-31
+  body: none
+  auth: bearer
+}
+
+params:query {
+  type: contra
+  accountId: {{bankId}}
+  from: 2026-12-01
+  to: 2026-12-31
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.data: isArray
+}
+
+docs {
+  Use one filter or several, and leave out the rest:
+  
+  - type: income, expense, contra, give, take or correction
+  - accountId: either side of a contra
+  - personId, categoryId
+  - from, to: English dates, both included
+  - limit, offset
+}

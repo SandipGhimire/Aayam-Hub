@@ -1,0 +1,38 @@
+meta {
+  name: Add Person
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/money/people
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "name": "Sita",
+    "phone": "",
+    "note": "",
+    "openingBalance": 2500,
+    "openingDate": "2026-12-01",
+    "dueDate": "2027-01-15"
+  }
+}
+
+vars:post-response {
+  addedPersonId: res.body.data.id
+}
+
+assert {
+  res.status: eq 201
+}
+
+docs {
+  openingBalance above zero: they owe you (to collect). Below zero: you owe them (to give).
+}

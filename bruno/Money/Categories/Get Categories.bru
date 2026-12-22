@@ -1,0 +1,31 @@
+meta {
+  name: Get Categories
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/money/categories
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+script:post-response {
+  const categories = res.getBody().data;
+  const remember = (name, item) => item && bru.setVar(name, item.id);
+  remember("expenseCategoryId", categories.find((item) => item.kind === "expense"));
+  remember("incomeCategoryId", categories.find((item) => item.kind === "income"));
+}
+
+assert {
+  res.status: eq 200
+  res.body.data: isArray
+}
+
+docs {
+  Every category, archived ones included. Remembers one of each kind for the transaction requests.
+}

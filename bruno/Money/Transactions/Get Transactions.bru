@@ -1,0 +1,29 @@
+meta {
+  name: Get Transactions
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/money/transactions?limit=50&offset=0
+  body: none
+  auth: bearer
+}
+
+params:query {
+  limit: 50
+  offset: 0
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.data: isArray
+}
+
+docs {
+  Newest first, 50 at a time. For the next 50, use offset 50. limit goes up to 200.
+}

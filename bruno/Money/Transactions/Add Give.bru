@@ -1,0 +1,38 @@
+meta {
+  name: Add Give
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}/money/transactions
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "type": "give",
+    "date": "2026-12-25",
+    "accountId": "{{cashId}}",
+    "personId": "{{personId}}",
+    "amount": 500,
+    "note": "Lent"
+  }
+}
+
+vars:post-response {
+  transactionId: res.body.data.id
+}
+
+assert {
+  res.status: eq 201
+}
+
+docs {
+  You lend money, or pay back what you owe.
+}

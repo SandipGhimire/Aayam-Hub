@@ -1,0 +1,31 @@
+meta {
+  name: Update Account
+  type: http
+  seq: 5
+}
+
+patch {
+  url: {{baseUrl}}/money/accounts/{{moneyAccountId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "name": "Savings (joint)",
+    "openingBalance": 26000
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.openingBalance: eq 26000
+}
+
+docs {
+  Changes the account you added last.
+}

@@ -1,0 +1,29 @@
+meta {
+  name: Get People
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/money/people
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+script:post-response {
+  const people = res.getBody().data;
+  if (people[0]) bru.setVar("personId", people[0].id);
+}
+
+assert {
+  res.status: eq 200
+  res.body.data: isArray
+}
+
+docs {
+  Everyone, archived ones included. Remembers the first one for the transaction requests.
+}

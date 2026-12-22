@@ -1,0 +1,24 @@
+meta {
+  name: Get Subscriptions to Remind
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/money/subscriptions?alertBy=2027-01-07
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.data: isNotEmpty
+}
+
+docs {
+  Active ones whose reminder starts on or before this day. For the job that sends notifications.
+}

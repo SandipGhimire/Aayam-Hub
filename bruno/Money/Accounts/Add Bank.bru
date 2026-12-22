@@ -1,0 +1,38 @@
+meta {
+  name: Add Bank
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/money/accounts
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "name": "Savings",
+    "color": "#7ec1f0",
+    "type": "bank",
+    "currency": "NPR",
+    "openingBalance": 25000,
+    "openingDate": "2026-12-01"
+  }
+}
+
+vars:post-response {
+  moneyAccountId: res.body.data.id
+}
+
+assert {
+  res.status: eq 201
+}
+
+docs {
+  type is cash, bank or wallet. openingBalance is what it holds on openingDate, in whole rupees.
+}

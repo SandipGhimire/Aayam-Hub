@@ -1,0 +1,23 @@
+meta {
+  name: Delete Subscription
+  type: http
+  seq: 6
+}
+
+delete {
+  url: {{baseUrl}}/money/subscriptions/{{addedSubscriptionId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Refused with 409 once it has transactions. Then set archived to true to cancel it.
+}

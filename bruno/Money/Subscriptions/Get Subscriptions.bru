@@ -1,0 +1,24 @@
+meta {
+  name: Get Subscriptions
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/money/subscriptions
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.data: isArray
+}
+
+docs {
+  All of them, cancelled ones included, the next renewal first.
+}

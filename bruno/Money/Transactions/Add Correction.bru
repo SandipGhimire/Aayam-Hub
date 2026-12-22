@@ -1,0 +1,37 @@
+meta {
+  name: Add Correction
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{baseUrl}}/money/transactions
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "type": "correction",
+    "date": "2026-12-25",
+    "accountId": "{{cashId}}",
+    "amount": -150,
+    "note": "Counted"
+  }
+}
+
+vars:post-response {
+  transactionId: res.body.data.id
+}
+
+assert {
+  res.status: eq 201
+}
+
+docs {
+  When the real balance is different. Can be below zero, and also works with personId instead of accountId.
+}

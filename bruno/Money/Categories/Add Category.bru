@@ -1,0 +1,36 @@
+meta {
+  name: Add Category
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/money/categories
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "name": "Coffee",
+    "kind": "expense",
+    "icon": "coffee",
+    "color": "#f29b5c"
+  }
+}
+
+vars:post-response {
+  addedCategoryId: res.body.data.id
+}
+
+assert {
+  res.status: eq 201
+}
+
+docs {
+  kind is income or expense, and is fixed afterwards.
+}

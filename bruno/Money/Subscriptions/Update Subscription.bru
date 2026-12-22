@@ -1,0 +1,31 @@
+meta {
+  name: Update Subscription
+  type: http
+  seq: 5
+}
+
+patch {
+  url: {{baseUrl}}/money/subscriptions/{{addedSubscriptionId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "renewDate": "2027-02-10",
+    "alertDate": "2027-02-01"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.alertDate: eq 2027-02-01
+}
+
+docs {
+  A renewal is this request, with the next date, and an expense with a subscriptionId in Transactions.
+}

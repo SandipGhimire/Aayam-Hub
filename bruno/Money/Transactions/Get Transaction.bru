@@ -1,0 +1,24 @@
+meta {
+  name: Get Transaction
+  type: http
+  seq: 13
+}
+
+get {
+  url: {{baseUrl}}/money/transactions/{{transactionId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.id: isNotEmpty
+}
+
+docs {
+  The transaction you added last.
+}

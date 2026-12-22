@@ -1,0 +1,38 @@
+meta {
+  name: Add Take
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{baseUrl}}/money/transactions
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "type": "take",
+    "date": "2026-12-25",
+    "accountId": "{{bankId}}",
+    "personId": "{{personId}}",
+    "amount": 300,
+    "note": "Paid back"
+  }
+}
+
+vars:post-response {
+  transactionId: res.body.data.id
+}
+
+assert {
+  res.status: eq 201
+}
+
+docs {
+  You collect money, or borrow it.
+}

@@ -1,0 +1,15 @@
+meta {
+  name: Money
+  seq: 4
+}
+
+docs {
+  Cash, bank, wallets and dollars, and who has to pay whom.
+
+  Run **Get All** first, or the whole folder. It remembers the accounts, a person and categories that the other
+  requests use. When there are none, run `pnpm db:seed` in `backend/`.
+
+  - Rupees are whole numbers. Dollars are in cents: 10000 is $100.00.
+  - A price is rupees per dollar with two decimals: 13500 is 135.00.
+  - Dates are English ones. The app shows them as Nepali dates.
+}

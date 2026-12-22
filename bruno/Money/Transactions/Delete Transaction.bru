@@ -1,0 +1,23 @@
+meta {
+  name: Delete Transaction
+  type: http
+  seq: 15
+}
+
+delete {
+  url: {{baseUrl}}/money/transactions/{{transactionId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Deletes the transaction you added last.
+}

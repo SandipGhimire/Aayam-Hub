@@ -1,0 +1,24 @@
+meta {
+  name: Get Category
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/money/categories/{{addedCategoryId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.id: isNotEmpty
+}
+
+docs {
+  The category you added last.
+}

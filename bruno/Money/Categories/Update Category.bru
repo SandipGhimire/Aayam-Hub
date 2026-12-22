@@ -1,0 +1,30 @@
+meta {
+  name: Update Category
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/money/categories/{{addedCategoryId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "name": "Coffee and tea"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.name: eq Coffee and tea
+}
+
+docs {
+  Changes the category you added last.
+}

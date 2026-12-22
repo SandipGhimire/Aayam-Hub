@@ -1,0 +1,38 @@
+meta {
+  name: Add Expense
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/money/transactions
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "type": "expense",
+    "date": "2026-12-25",
+    "accountId": "{{cashId}}",
+    "amount": 1200,
+    "categoryId": "{{expenseCategoryId}}",
+    "note": "Dinner"
+  }
+}
+
+vars:post-response {
+  transactionId: res.body.data.id
+}
+
+assert {
+  res.status: eq 201
+}
+
+docs {
+  Money out of an account.
+}
