@@ -1,13 +1,16 @@
 /**
  * Adds a demo user with sample accounts for development: `pnpm db:seed`. The login matches the Bruno Example
- * environment. Does nothing when there is a user already.
+ * environment. A user who is there already keeps everything, and only gets the default categories they never had.
+ * The demo user also gets sample Money data, if there is none yet.
  */
 import { closeDatabase, runMigrations } from "../config/db.ts";
 import { createAccountSchema } from "../schemas/authenticator.schema.ts";
 import { createAccount } from "../services/account.service.ts";
 import { createUser, getOnlyUser } from "../services/auth.service.ts";
+import { addMissingCategories } from "../services/money/category.service.ts";
 import { createWorkspace, listWorkspaces } from "../services/workspace.service.ts";
 import { logger } from "../utils/logger.ts";
+import { seedMoney } from "./seedMoney.ts";
 
 const DEMO_USER = { username: "admin", password: "admin@123" };
 
@@ -18,7 +21,10 @@ async function seed(): Promise<void> {
     runMigrations();
     const existing = getOnlyUser();
     if (existing) {
-        logger.info(`${existing.username} already exists. Nothing changed.`);
+        const added = addMissingCategories(existing.id);
+        const isSeeded = existing.username === DEMO_USER.username && seedMoney(existing.id);
+        logger.info(`${existing.username} already exists. Added ${added} default categories.`);
+        if (isSeeded) logger.info("Added sample Money data.");
         return;
     }
     const user = await createUser(DEMO_USER);
@@ -31,6 +37,7 @@ async function seed(): Promise<void> {
         { workspaceId: workId, name: "AWS", secret: "GEZDGNBVGY3TQOJQ", algorithm: "SHA256", digits: 8 },
     ];
     for (const account of accounts) createAccount(user.id, createAccountSchema.parse(account));
+    seedMoney(user.id);
 
     logger.success(`Demo user added with ${accounts.length} accounts: ${DEMO_USER.username} / ${DEMO_USER.password}`);
 }

@@ -10,6 +10,8 @@ export const users = sqliteTable("users", {
     id: text("id").primaryKey(),
     username: text("username").notNull().unique(),
     passwordHash: text("password_hash").notNull(),
+    /** The number of the user's latest change in Money. See services/money/store.ts. */
+    moneyRevision: integer("money_revision").notNull().default(0),
     createdAt: createdAt(),
 });
 
@@ -69,5 +71,135 @@ export const authAccounts = sqliteTable(
     (table) => [
         index("auth_accounts_user_idx").on(table.userId),
         index("auth_accounts_workspace_idx").on(table.workspaceId),
+    ]
+);
+
+/** Columns of every Money table. Rows are only marked as deleted, so that other devices hear about it. */
+const moneyRow = () => ({
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+        .notNull()
+        .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+    /** The number of the change that last touched this row. */
+    revision: integer("revision").notNull(),
+    deletedAt: integer("deleted_at"),
+});
+
+/*
+ * Amounts are whole numbers: rupees for NPR, cents for USD. Prices are rupees per dollar with two decimals, so
+ * 135.00 is 13500. Dates are English ones, such as 2026-12-25. Balances are worked out by the app.
+ */
+
+/** Where the user's money is. */
+export const moneyAccounts = sqliteTable(
+    "money_accounts",
+    {
+        ...moneyRow(),
+        name: text("name").notNull(),
+        color: text("color").notNull(),
+        type: text("type", { enum: ["cash", "bank", "wallet"] }).notNull(),
+        currency: text("currency", { enum: ["NPR", "USD"] }).notNull(),
+        openingBalance: integer("opening_balance").notNull(),
+        openingDate: text("opening_date").notNull(),
+        /** What the opening dollars cost. */
+        openingPrice: integer("opening_price"),
+        archived: integer("archived", { mode: "boolean" }).notNull(),
+    },
+    (table) => [index("money_accounts_revision_idx").on(table.userId, table.revision)]
+);
+
+/** Who the user collects from or gives to. Balances are in rupees: above zero, they owe the user. */
+export const moneyPeople = sqliteTable(
+    "money_people",
+    {
+        ...moneyRow(),
+        name: text("name").notNull(),
+        phone: text("phone").notNull(),
+        note: text("note").notNull(),
+        openingBalance: integer("opening_balance").notNull(),
+        openingDate: text("opening_date").notNull(),
+        dueDate: text("due_date"),
+        archived: integer("archived", { mode: "boolean" }).notNull(),
+    },
+    (table) => [index("money_people_revision_idx").on(table.userId, table.revision)]
+);
+
+export const moneyCategories = sqliteTable(
+    "money_categories",
+    {
+        ...moneyRow(),
+        name: text("name").notNull(),
+        kind: text("kind", { enum: ["income", "expense"] }).notNull(),
+        icon: text("icon").notNull(),
+        color: text("color").notNull(),
+        archived: integer("archived", { mode: "boolean" }).notNull(),
+    },
+    (table) => [index("money_categories_revision_idx").on(table.userId, table.revision)]
+);
+
+/** What the user pays again and again. A renewal adds an expense and moves the dates. */
+export const moneySubscriptions = sqliteTable(
+    "money_subscriptions",
+    {
+        ...moneyRow(),
+        name: text("name").notNull(),
+        color: text("color").notNull(),
+        currency: text("currency", { enum: ["NPR", "USD"] }).notNull(),
+        /** What the next renewal is expected to cost. */
+        amount: integer("amount").notNull(),
+        /** The account that usually pays. */
+        accountId: text("account_id").references(() => moneyAccounts.id),
+        categoryId: text("category_id")
+            .notNull()
+            .references(() => moneyCategories.id),
+        /** Every 3 months is 3 and "month". */
+        cycleCount: integer("cycle_count").notNull(),
+        cycleUnit: text("cycle_unit", { enum: ["day", "week", "month", "year"] }).notNull(),
+        renewDate: text("renew_date").notNull(),
+        /** How long before a renewal the reminder starts, for this and later renewals. */
+        remindDays: integer("remind_days").notNull(),
+        /** The day the reminder starts. Follows from the two above, unless the user chose another day. */
+        alertDate: text("alert_date").notNull(),
+        note: text("note").notNull(),
+        /** Cancelled by the user. */
+        archived: integer("archived", { mode: "boolean" }).notNull(),
+    },
+    (table) => [
+        index("money_subscriptions_revision_idx").on(table.userId, table.revision),
+        index("money_subscriptions_alert_idx").on(table.alertDate),
+    ]
+);
+
+/** Everything that happened. Which columns a type uses is checked in services/money/transaction.service.ts. */
+export const moneyTransactions = sqliteTable(
+    "money_transactions",
+    {
+        ...moneyRow(),
+        type: text("type", { enum: ["income", "expense", "contra", "give", "take", "correction"] }).notNull(),
+        date: text("date").notNull(),
+        accountId: text("account_id").references(() => moneyAccounts.id),
+        /** In the currency of the account, or rupees when there is only a person. */
+        amount: integer("amount").notNull(),
+        toAccountId: text("to_account_id").references(() => moneyAccounts.id),
+        /** In the currency of the target account, before the charge. */
+        toAmount: integer("to_amount"),
+        /** In the currency of the account that pays it. */
+        charge: integer("charge").notNull(),
+        chargeFrom: text("charge_from", { enum: ["account", "toAccount"] }),
+        price: integer("price"),
+        personId: text("person_id").references(() => moneyPeople.id),
+        categoryId: text("category_id").references(() => moneyCategories.id),
+        /** The subscription that this expense renewed. */
+        subscriptionId: text("subscription_id").references(() => moneySubscriptions.id),
+        note: text("note").notNull(),
+    },
+    (table) => [
+        index("money_transactions_revision_idx").on(table.userId, table.revision),
+        index("money_transactions_account_idx").on(table.accountId),
+        index("money_transactions_to_account_idx").on(table.toAccountId),
+        index("money_transactions_person_idx").on(table.personId),
+        index("money_transactions_category_idx").on(table.categoryId),
+        index("money_transactions_subscription_idx").on(table.subscriptionId),
     ]
 );
