@@ -1,0 +1,6 @@
+@layer components {
+  .calendar-arrow {
+    @apply flex size-11 shrink-0 items-center justify-center rounded-lg text-ash transition-colors;
+    @apply enabled:hover:bg-surface enabled:hover:text-paper disabled:cursor-not-allowed disabled:opacity-30;
+  }
+}

@@ -4,7 +4,7 @@ import { nextTick, useId, useTemplateRef, watch } from "vue";
 
 import { useOverlay } from "@/stores/App/overlay.store";
 
-defineProps<{ title: string }>();
+defineProps<{ title: string; wide?: boolean }>();
 const isOpen = defineModel<boolean>({ required: true });
 
 const titleId = useId();
@@ -39,7 +39,8 @@ watch(
         aria-modal="true"
         :aria-labelledby="titleId"
         tabindex="-1"
-        class="panel pb-safe-6 relative max-h-[85dvh] w-full overflow-y-auto rounded-t-2xl border border-line bg-panel px-6 pt-6 outline-none sm:max-w-md sm:rounded-2xl"
+        class="panel pb-safe-6 relative max-h-[85dvh] w-full overflow-y-auto rounded-t-2xl border border-line bg-panel px-6 pt-6 outline-none sm:rounded-2xl"
+        :class="wide ? 'sm:max-w-3xl' : 'sm:max-w-md'"
       >
         <div class="flex items-start gap-3">
           <h2 :id="titleId" class="min-w-0 flex-1 text-lg font-semibold break-words">{{ title }}</h2>

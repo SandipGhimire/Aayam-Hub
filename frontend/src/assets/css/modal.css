@@ -1,0 +1,9 @@
+@layer components {
+  /* The buttons of a long sheet stay in view at its lower edge. Undoes the padding of `Modal` around them. */
+  .modal-actions {
+    --sheet-padding: max(var(--wefter-safe-area-bottom, env(safe-area-inset-bottom, 0px)), --spacing(6));
+    @apply pb-safe-6 sticky z-10 -mx-6 flex gap-3 border-t border-line bg-panel px-6 pt-4;
+    bottom: calc(-1 * var(--sheet-padding));
+    margin-bottom: calc(-1 * var(--sheet-padding));
+  }
+}

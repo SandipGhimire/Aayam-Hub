@@ -14,6 +14,11 @@
   --color-signal-strong: #a5d5f7;
   --color-danger: #f58a8a;
   --color-success: #7fd6a4;
+  --color-warning: #f0b429;
+
+  /* Two colours that can be told apart with any colour vision, for charts on a panel. */
+  --color-chart-in: #4a9fd8;
+  --color-chart-out: #d97b3c;
 
   --font-sans: ui-sans-serif, system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   --font-mono: ui-monospace, "SF Mono", "Roboto Mono", Menlo, monospace;

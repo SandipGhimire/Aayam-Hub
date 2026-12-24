@@ -1,5 +1,7 @@
 @import "./tailwind.css";
 @import "./input.css";
+@import "./calendar.css";
+@import "./modal.css";
 
 @layer base {
   :root {
@@ -10,9 +12,13 @@
     -webkit-tap-highlight-color: transparent;
   }
 
+  html,
+  body {
+    overscroll-behavior: none;
+  }
+
   body {
     @apply bg-ink font-sans text-paper antialiased;
-    overscroll-behavior-y: none;
   }
 
   #app {

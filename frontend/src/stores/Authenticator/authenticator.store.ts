@@ -5,6 +5,7 @@ import { isSessionRemembered } from "@/core/app/jwt";
 import { applyChange, loadVault, saveVault, targetOf } from "@/core/lib/vault";
 import { isSameOtp, OtpError, readOtpDetails } from "@/core/lib/otp";
 import { isNative } from "@/core/native/platform";
+import { newId } from "@/core/utils/id.util";
 import type {
   Account,
   AccountChanges,
@@ -87,7 +88,7 @@ export const useAuthenticatorStore = defineStore("authenticator", () => {
   async function commit(...changes: Change[]): Promise<void> {
     if (!isReady.value) throw new Error("Your accounts are still loading.");
     data.value = changes.reduce(applyChange, data.value);
-    pending.value = [...pending.value, ...changes.map((change) => ({ id: crypto.randomUUID(), change }))];
+    pending.value = [...pending.value, ...changes.map((change) => ({ id: newId(), change }))];
     await save();
     revision.value++;
   }
@@ -99,7 +100,7 @@ export const useAuthenticatorStore = defineStore("authenticator", () => {
   }
 
   async function addWorkspace(input: WorkspaceInput): Promise<void> {
-    const workspace = { id: crypto.randomUUID(), ...input, createdAt: Date.now() };
+    const workspace = { id: newId(), ...input, createdAt: Date.now() };
     await commit({ type: "workspace.add", workspace });
   }
 
@@ -138,7 +139,7 @@ export const useAuthenticatorStore = defineStore("authenticator", () => {
         continue;
       }
       known.push(details);
-      const account = { ...details, id: crypto.randomUUID(), workspaceId, pinned: false, createdAt: Date.now() };
+      const account = { ...details, id: newId(), workspaceId, pinned: false, createdAt: Date.now() };
       changes.push({ type: "account.add", account });
       summary.added++;
     }

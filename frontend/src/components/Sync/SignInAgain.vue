@@ -18,7 +18,7 @@ watch(
 <template>
   <Modal v-model="isOpen" title="Sign in again">
     <p class="mt-2 text-sm leading-relaxed text-ash">
-      The server ended your session. Your codes still work here. Sign in to sync again.
+      The server ended your session. What is saved on this phone still works. Sign in to sync again.
     </p>
     <LoginForm class="mt-5" :username="auth.user?.username" />
   </Modal>
