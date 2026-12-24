@@ -1,3 +1,5 @@
+import type { MoneyKind } from "@/core/types/money/money.type";
+
 export const auth = {
   login: "/auth/login",
   refresh: "/auth/refresh",
@@ -11,6 +13,12 @@ export const authenticator = {
   workspace: (id: string) => `/authenticator/workspaces/${id}`,
   accounts: "/authenticator/accounts",
   account: (id: string) => `/authenticator/accounts/${id}`,
+};
+
+export const money = {
+  all: "/money",
+  list: (kind: MoneyKind) => `/money/${kind}`,
+  item: (kind: MoneyKind, id: string) => `/money/${kind}/${id}`,
 };
 
 export const health = "/health";

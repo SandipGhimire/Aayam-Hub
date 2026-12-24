@@ -1,4 +1,19 @@
-import { ArrowLeftRight, House, Info, KeyRound, Layers, Settings, type LucideIcon } from "@lucide/vue";
+import {
+  ArrowLeftRight,
+  House,
+  Info,
+  KeyRound,
+  ChartNoAxesColumn,
+  Landmark,
+  LayoutDashboard,
+  ReceiptText,
+  Repeat,
+  Users,
+  Layers,
+  Settings,
+  Wallet,
+  type LucideIcon,
+} from "@lucide/vue";
 import type { RouteRecordNameGeneric } from "vue-router";
 
 export interface NavItem {
@@ -17,10 +32,22 @@ export interface NavSection {
 
 const home: NavItem = { name: "home", label: "Home", icon: House };
 const codes: NavItem = { name: "authenticator", label: "Codes", icon: KeyRound };
+const money: NavItem = { name: "money", label: "Money", icon: Wallet };
+
+/** Also the tabs at the top of the Money pages on phones. */
+export const moneyPages: NavItem[] = [
+  { name: "money", label: "Overview", icon: LayoutDashboard },
+  { name: "money.people", label: "People", icon: Users },
+  { name: "money.subscriptions", label: "Subscriptions", icon: Repeat },
+  { name: "money.history", label: "History", icon: ReceiptText },
+  { name: "money.reports", label: "Reports", icon: ChartNoAxesColumn },
+  { name: "money.manage", label: "Accounts", icon: Landmark },
+];
+
 const settings: NavItem = { name: "settings", label: "Settings", icon: Settings };
 const about: NavItem = { name: "about", label: "About", icon: Info };
 
-export const bottomBarItems: NavItem[] = [home, codes, settings, about];
+export const bottomBarItems: NavItem[] = [home, codes, money, settings, about];
 
 export const sidebarSections: NavSection[] = [
   { items: [home], isInBottomBar: true },
@@ -31,6 +58,10 @@ export const sidebarSections: NavSection[] = [
       { name: "authenticator.workspaces", label: "Workspaces", icon: Layers },
       { name: "authenticator.transfer", label: "Import and export", icon: ArrowLeftRight },
     ],
+  },
+  {
+    title: "Money",
+    items: moneyPages,
   },
   { title: "App", items: [settings, about], isInBottomBar: true },
 ];
