@@ -8,6 +8,7 @@ import { hideSplashWhenReady } from "./core/native/splash";
 import { setupAuthenticator } from "./core/setup/authenticator.setup";
 import { setupComponents } from "./core/setup/components.setup";
 import { setupLifecycle } from "./core/setup/lifecycle.setup";
+import { setupMoney } from "./core/setup/money.setup";
 import { setupRouter } from "./core/setup/router.setup";
 import router from "./router";
 import { useSettingsStore } from "./stores/App/settings.store";
@@ -19,6 +20,7 @@ setupComponents(app);
 setupRouter(router);
 setupLifecycle();
 setupAuthenticator();
+setupMoney();
 
 // The route guards need to know whether someone is signed in.
 void Promise.all([useSettingsStore().load(), useAuthStore().restore()]).then(() => {

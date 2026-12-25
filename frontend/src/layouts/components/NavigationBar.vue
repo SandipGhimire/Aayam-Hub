@@ -3,7 +3,7 @@ import { bottomBarItems, isInModule } from "@/core/app/navItems";
 </script>
 
 <template>
-  <nav aria-label="Bottom" class="pb-safe-1 sticky bottom-0 z-30 flex border-t border-line bg-panel pt-1">
+  <nav aria-label="Bottom" class="pb-safe-1 relative z-30 flex border-t border-line bg-panel pt-1">
     <RouterLink
       v-for="item in bottomBarItems"
       :key="item.name"

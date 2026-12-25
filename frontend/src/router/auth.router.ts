@@ -1,5 +1,18 @@
 import type { RouteRecordRaw } from "vue-router";
 import { authenticatorRoutes } from "./authenticator.router";
+import { moneyRoutes } from "./money.router";
+
+/** Pages to try new components on. The built app does not have them. */
+const devRoutes: RouteRecordRaw[] = import.meta.env.DEV
+  ? [
+      {
+        path: "dev/calendar",
+        name: "dev.calendar",
+        component: () => import("@/views/Dev/Calendar.vue"),
+        meta: { title: "Calendar" },
+      },
+    ]
+  : [];
 
 /** Pages that need a sign-in, all inside `AuthLayout`. */
 export const authRoutes: RouteRecordRaw = {
@@ -9,6 +22,7 @@ export const authRoutes: RouteRecordRaw = {
   children: [
     { path: "", name: "home", component: () => import("@/views/Home/Index.vue"), meta: { title: "Home" } },
     ...authenticatorRoutes,
+    moneyRoutes,
     {
       path: "settings",
       name: "settings",
@@ -16,5 +30,6 @@ export const authRoutes: RouteRecordRaw = {
       meta: { title: "Settings" },
     },
     { path: "about", name: "about", component: () => import("@/views/About/Index.vue"), meta: { title: "About" } },
+    ...devRoutes,
   ],
 };

@@ -19,9 +19,9 @@ watch(isOpen, async (open) => {
 });
 </script>
 
-<!-- Fixed on the left on wide screens. On phones a drawer from the right, where its button is. -->
+<!-- Always on the left on wide screens. On phones a drawer from the right, where its button is. -->
 <template>
-  <aside class="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-line bg-panel lg:flex">
+  <aside class="hidden h-full w-64 shrink-0 flex-col border-r border-line bg-panel lg:flex">
     <div class="flex h-15 items-center gap-3 border-b border-line px-5">
       <AppLogo :size="32" />
       <span class="font-semibold">PersonalApp</span>

@@ -3,6 +3,7 @@ import { ChevronRight } from "@lucide/vue";
 import { computed, onMounted, ref } from "vue";
 
 import { signOut } from "@/core/app/signOut";
+import { remindOptions } from "@/core/lib/subscriptions";
 import { isBiometricAvailable } from "@/core/native/security";
 import { isNative } from "@/core/native/platform";
 import { errorMessage } from "@/core/utils/error.util";
@@ -75,6 +76,17 @@ async function toggle(): Promise<void> {
         </div>
         <ChevronRight :size="20" class="shrink-0 text-ash" />
       </RouterLink>
+    </Panel>
+
+    <Panel title="Money">
+      <div class="p-4">
+        <SelectField
+          v-model="settings.remindDays"
+          label="Remind me before a subscription renews"
+          :options="remindOptions(settings.remindDays)"
+        />
+        <p class="mt-1.5 text-sm text-ash">For new subscriptions. Each one can have its own.</p>
+      </div>
     </Panel>
 
     <Panel title="Account">
