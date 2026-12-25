@@ -1,4 +1,4 @@
-# Niji Hub Frontend
+# Aayam Hub Frontend
 
 Vue 3 + TypeScript + Vite + Tailwind CSS + Pinia frontend packaged for Android & iOS using **Wefter**.
 

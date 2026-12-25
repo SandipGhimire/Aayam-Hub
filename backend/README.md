@@ -1,4 +1,4 @@
-# Niji Hub Backend
+# Aayam Hub Backend
 
 Express 5 + TypeScript REST API backed by SQLite and Drizzle ORM.
 
