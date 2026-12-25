@@ -1,7 +1,39 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="#12161d" />
-  <g transform="translate(256 256) scale(.68) translate(-256 -256)">
-    <path d="M158 368V148L354 364V222" fill="none" stroke="#7ec1f0" stroke-width="56" stroke-linecap="round" stroke-linejoin="round" />
-    <circle cx="354" cy="148" r="28" fill="#edf1f6" />
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="45%" r="65%">
+      <stop offset="0%" stop-color="#182232" />
+      <stop offset="100%" stop-color="#0d1117" />
+    </radialGradient>
+    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#93d5ff" />
+      <stop offset="100%" stop-color="#3b82f6" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)" />
+  <g transform="translate(256 256) scale(.66) translate(-256 -256)">
+    <!-- Outer dimensional hexagon -->
+    <polygon
+      points="256,88 402,172 402,340 256,424 110,340 110,172"
+      fill="#121a26"
+      stroke="url(#accent)"
+      stroke-width="26"
+      stroke-linejoin="round"
+    />
+    <!-- Inner dimensional facets / axes -->
+    <path
+      d="M256 256V88M256 256L402 340M256 256L110 340"
+      fill="none"
+      stroke="url(#accent)"
+      stroke-width="22"
+      stroke-linecap="round"
+    />
+    <!-- Orbital control ring -->
+    <circle cx="256" cy="256" r="56" fill="#0d1117" stroke="url(#accent)" stroke-width="20" />
+    <!-- Central hub core -->
+    <circle cx="256" cy="256" r="24" fill="#edf1f6" />
+    <!-- Axis nodes -->
+    <circle cx="256" cy="88" r="16" fill="#edf1f6" />
+    <circle cx="402" cy="340" r="16" fill="#edf1f6" />
+    <circle cx="110" cy="340" r="16" fill="#edf1f6" />
   </g>
 </svg>

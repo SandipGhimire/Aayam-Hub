@@ -1,6 +1,6 @@
 {
   "version": "1",
-  "name": "Niji Hub API",
+  "name": "Aayam Hub API",
   "type": "collection",
   "ignore": ["node_modules", ".git"]
 }
