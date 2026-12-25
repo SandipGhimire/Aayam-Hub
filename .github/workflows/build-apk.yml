@@ -1,0 +1,98 @@
+name: Build Signed Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Wefter build environment
+        required: true
+        default: production
+        type: choice
+        options:
+          - production
+          - development
+      app_version:
+        description: Optional version override (e.g. 1.0.0)
+        required: false
+        default: ""
+        type: string
+      build_number:
+        description: Optional Android versionCode override (e.g. 10)
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build-apk:
+    name: Signed APK (Self-Hosted Runner)
+    runs-on: [self-hosted, android]
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout public app repository
+        uses: actions/checkout@v4
+
+      - name: Checkout private credentials repository
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.CREDS_REPO }}
+          token: ${{ secrets.CREDS_REPO_TOKEN }}
+          path: _creds
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Load production frontend env from private repo
+        run: |
+          if [ -f "_creds/frontend/.env.${{ inputs.environment }}" ]; then
+            cp "_creds/frontend/.env.${{ inputs.environment }}" "frontend/.env.${{ inputs.environment }}"
+          elif [ -f "_creds/frontend/.env.production" ]; then
+            cp "_creds/frontend/.env.production" "frontend/.env.production"
+          fi
+
+      - name: Sync Wefter Android project
+        run: pnpm -C frontend exec wefter sync android --env "${{ inputs.environment }}"
+
+      - name: Build signed Android APK
+        env:
+          WEFTER_KEYSTORE_PATH: ${{ github.workspace }}/_creds/android/release.keystore
+          WEFTER_KEY_ALIAS: ${{ secrets.WEFTER_KEY_ALIAS }}
+          WEFTER_KEYSTORE_PASSWORD: ${{ secrets.WEFTER_KEYSTORE_PASSWORD }}
+          WEFTER_KEY_PASSWORD: ${{ secrets.WEFTER_KEY_PASSWORD }}
+        run: |
+          ARGS=(build android --release --format apk --env "${{ inputs.environment }}" --output "${{ github.workspace }}/dist-apk")
+          if [ -n "${{ inputs.app_version }}" ]; then
+            ARGS+=(--app-version "${{ inputs.app_version }}")
+          fi
+          if [ -n "${{ inputs.build_number }}" ]; then
+            ARGS+=(--build-number "${{ inputs.build_number }}")
+          fi
+          pnpm -C frontend exec wefter "${ARGS[@]}"
+
+      - name: Upload signed APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: niji-hub-${{ inputs.environment }}-apk
+          path: |
+            dist-apk/**/*.apk
+            dist-apk/**/build-info.json
+          retention-days: 14
+
+      - name: Clean up private credentials and env files
+        if: always()
+        run: |
+          rm -rf _creds
+          rm -f frontend/.env.production frontend/.env.development
