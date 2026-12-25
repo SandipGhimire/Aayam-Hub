@@ -1,5 +1,6 @@
 import { watch } from "vue";
 
+import { APP_CONFIG } from "@/core/app/config";
 import { deleteVault } from "@/core/lib/vault";
 import { onOnline } from "@/core/native/device";
 import { isNative } from "@/core/native/platform";
@@ -37,7 +38,7 @@ export function setupAuthenticator(): void {
     () => auth.isBiometricOn,
     (isOn) => {
       if (isOn) return void store.save();
-      deleteVault().catch((error) => console.error("[PersonalApp] Could not delete the vault", error));
+      deleteVault().catch((error) => console.error(`[${APP_CONFIG.name}] Could not delete the vault`, error));
     },
   );
 

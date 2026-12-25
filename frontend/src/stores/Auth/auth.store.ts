@@ -2,6 +2,7 @@ import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 
 import { api, publicApi, setSessionEndHandler } from "@/core/app/api";
+import { APP_CONFIG } from "@/core/app/config";
 import { auth } from "@/core/app/endpoints";
 import {
   clearSession,
@@ -69,7 +70,7 @@ export const useAuthStore = defineStore("auth", () => {
       isLocked.value = isNative;
       if (!isNative) void checkSession();
     } catch (error) {
-      console.warn("[PersonalApp] Could not read the saved session", error);
+      console.warn(`[${APP_CONFIG.name}] Could not read the saved session`, error);
     }
   }
 
@@ -109,7 +110,7 @@ export const useAuthStore = defineStore("auth", () => {
 
   /** Returns `false` when the prompt was cancelled or failed. */
   async function unlock(): Promise<boolean> {
-    if (!(await requestBiometric("Unlock PersonalApp"))) return false;
+    if (!(await requestBiometric(`Unlock ${APP_CONFIG.name}`))) return false;
     isLocked.value = false;
     void checkSession();
     return true;

@@ -1,9 +1,11 @@
+import { APP_CONFIG } from "./config";
+
 export const WEFTER_REPOSITORY = "https://github.com/Wefters/Wefter";
 
 /** Shown in the sidebar and in the "My details" section of the About page. */
 export const profile = {
   name: "Sandip Ghimire",
-  role: "Developer of PersonalApp and Wefter",
+  role: `Developer of ${APP_CONFIG.name} and Wefter`,
   /** Its Gravatar picture is shown. Without one, the initials are. */
   gravatarEmail: import.meta.env.VITE_GRAVATAR_EMAIL?.trim() ?? "",
   links: [

@@ -3,6 +3,7 @@ import { Fingerprint } from "@lucide/vue";
 import { onMounted, ref } from "vue";
 
 import LoginForm from "@/components/Auth/LoginForm.vue";
+import { APP_CONFIG } from "@/core/app/config";
 import { useAuthStore } from "@/stores/Auth/auth.store";
 
 const auth = useAuthStore();
@@ -29,12 +30,12 @@ onMounted(unlock);
   <div
     role="dialog"
     aria-modal="true"
-    aria-label="PersonalApp is locked"
+    :aria-label="`${APP_CONFIG.name} is locked`"
     class="pt-safe-6 pb-safe-6 fixed inset-0 z-55 flex overflow-y-auto bg-ink px-6"
   >
     <div class="m-auto w-full max-w-sm text-center">
       <AppLogo :size="72" class="mx-auto" />
-      <h1 class="mt-5 text-xl font-semibold">PersonalApp is locked</h1>
+      <h1 class="mt-5 text-xl font-semibold">{{ APP_CONFIG.name }} is locked</h1>
       <p class="mt-1 text-sm break-all text-ash">{{ auth.user?.username }}</p>
 
       <template v-if="usesPassword">

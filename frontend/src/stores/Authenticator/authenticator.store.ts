@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 import { computed, ref, shallowRef } from "vue";
 
+import { APP_CONFIG } from "@/core/app/config";
 import { isSessionRemembered } from "@/core/app/jwt";
 import { applyChange, loadVault, saveVault, targetOf } from "@/core/lib/vault";
 import { isSameOtp, OtpError, readOtpDetails } from "@/core/lib/otp";
@@ -80,7 +81,7 @@ export const useAuthenticatorStore = defineStore("authenticator", () => {
     try {
       await saveVault({ version: 1, userId: userId.value, ...data.value, pending: pending.value });
     } catch (error) {
-      console.error("[PersonalApp] Could not save the vault", error);
+      console.error(`[${APP_CONFIG.name}] Could not save the vault`, error);
       toast.show("Could not save on this phone. Stay online until it has synced.");
     }
   }

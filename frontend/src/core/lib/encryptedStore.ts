@@ -1,3 +1,4 @@
+import { APP_CONFIG } from "@/core/app/config";
 import { kvStore, secureStore } from "@/core/native/storage";
 import { concatBytes, fromBase64, toBase64 } from "@/core/utils/bytes.util";
 
@@ -55,7 +56,7 @@ export function createEncryptedStore(keyName: string) {
       return JSON.parse(new TextDecoder().decode(text)) as T;
     } catch (error) {
       // For example, Android restored the app's data on a new phone, without the key. The server has a copy.
-      console.warn(`[PersonalApp] Could not open ${name}`, error);
+      console.warn(`[${APP_CONFIG.name}] Could not open ${name}`, error);
       return null;
     }
   }

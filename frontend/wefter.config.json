@@ -21,11 +21,15 @@
   "pluginConfig": {},
   "environments": {
     "development": {
-      "appId": "dev.sandip.personalapp",
-      "appName": "PersonalApp"
+      "appId": "dev.sandip.nijihub",
+      "appName": "Niji Hub"
+    },
+    "production": {
+      "appId": "com.sandip.nijihub",
+      "appName": "Niji Hub"
     }
   },
   "permissions": {
-    "camera": "PersonalApp uses the camera to scan 2FA QR codes."
+    "camera": "Niji Hub uses the camera to scan 2FA QR codes."
   }
 }

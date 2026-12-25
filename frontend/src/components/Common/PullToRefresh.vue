@@ -2,6 +2,7 @@
 import { ArrowDown } from "@lucide/vue";
 import { computed, onScopeDispose, ref } from "vue";
 
+import { APP_CONFIG } from "@/core/app/config";
 import { vibrate } from "@/core/native/device";
 import { useOverlayStore } from "@/stores/App/overlay.store";
 import { useRefreshStore } from "@/stores/App/refresh.store";
@@ -133,7 +134,7 @@ async function onEnd(): Promise<void> {
   try {
     await Promise.all([refresh(), new Promise((resolve) => setTimeout(resolve, MIN_VISIBLE_MS))]);
   } catch (error) {
-    console.error("[PersonalApp] Could not refresh the page", error);
+    console.error(`[${APP_CONFIG.name}] Could not refresh the page`, error);
   } finally {
     isRefreshing.value = false;
     reset();

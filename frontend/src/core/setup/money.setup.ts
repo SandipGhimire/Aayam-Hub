@@ -1,5 +1,6 @@
 import { watch } from "vue";
 
+import { APP_CONFIG } from "@/core/app/config";
 import { deleteMoneyVault } from "@/core/lib/moneyVault";
 import { onOnline } from "@/core/native/device";
 import { isNative } from "@/core/native/platform";
@@ -43,7 +44,7 @@ export function setupMoney(): void {
     () => auth.isBiometricOn,
     (isOn) => {
       if (isOn) return void store.save();
-      deleteMoneyVault().catch((error) => console.error("[PersonalApp] Could not delete Money's vault", error));
+      deleteMoneyVault().catch((error) => console.error(`[${APP_CONFIG.name}] Could not delete Money's vault`, error));
     },
   );
 

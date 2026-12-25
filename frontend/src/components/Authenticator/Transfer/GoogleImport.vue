@@ -2,6 +2,7 @@
 import { ScanQrCode } from "@lucide/vue";
 import { computed, ref, shallowRef } from "vue";
 
+import { APP_CONFIG } from "@/core/app/config";
 import { parseGoogleExport, type GoogleExportPart } from "@/core/lib/googleTransfer";
 import { isNative } from "@/core/native/platform";
 import { scanQr } from "@/core/native/device";
@@ -81,7 +82,7 @@ if (handedOver) {
     @cancel="reset"
   />
   <p v-else-if="!isNative" class="text-sm text-ash">
-    This needs a camera. Open PersonalApp on your phone, and the accounts appear here too.
+    This needs a camera. Open {{ APP_CONFIG.name }} on your phone, and the accounts appear here too.
   </p>
   <div v-else class="space-y-4">
     <p v-if="total > 0" class="text-sm" role="status">

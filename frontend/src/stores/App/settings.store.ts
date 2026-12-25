@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 import { ref, watch } from "vue";
 
+import { APP_CONFIG } from "@/core/app/config";
 import { DEFAULT_REMIND_DAYS } from "@/core/lib/subscriptions";
 import { kvStore } from "@/core/native/storage";
 
@@ -36,7 +37,7 @@ export const useSettingsStore = defineStore("settings", () => {
       lastWorkspaceId.value = saved?.lastWorkspaceId ?? null;
       remindDays.value = saved?.remindDays ?? DEFAULT_REMIND_DAYS;
     } catch (error) {
-      console.warn("[PersonalApp] Could not read the settings", error);
+      console.warn(`[${APP_CONFIG.name}] Could not read the settings`, error);
     }
 
     watch([lockAfterMs, lastWorkspaceId, remindDays], () => {
@@ -46,7 +47,7 @@ export const useSettingsStore = defineStore("settings", () => {
         remindDays: remindDays.value,
       };
       kvStore.set(STORAGE_KEY, settings).catch((error) => {
-        console.warn("[PersonalApp] Could not save the settings", error);
+        console.warn(`[${APP_CONFIG.name}] Could not save the settings`, error);
       });
     });
   }

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ExternalLink } from "@lucide/vue";
 
+import { APP_CONFIG } from "@/core/app/config";
 import { profile } from "@/core/app/profile";
 import { openLink } from "@/core/native/device";
 import { version } from "../../../package.json";
@@ -11,7 +12,7 @@ import { version } from "../../../package.json";
     <div class="flex items-center gap-4">
       <AppLogo :size="64" />
       <div>
-        <h2 class="text-xl font-semibold">PersonalApp</h2>
+        <h2 class="text-xl font-semibold">{{ APP_CONFIG.name }}</h2>
         <p class="text-sm text-ash">Version {{ version }}</p>
       </div>
     </div>

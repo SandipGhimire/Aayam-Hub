@@ -1,5 +1,6 @@
 import { watch } from "vue";
 import type { Router } from "vue-router";
+import { APP_CONFIG } from "@/core/app/config";
 import { useAuthStore } from "@/stores/Auth/auth.store";
 
 export function setupRouter(router: Router): void {
@@ -11,7 +12,7 @@ export function setupRouter(router: Router): void {
   });
 
   router.afterEach((to) => {
-    document.title = to.meta.title ? `${to.meta.title} | PersonalApp` : "PersonalApp";
+    document.title = to.meta.title ? `${to.meta.title} | ${APP_CONFIG.name}` : APP_CONFIG.name;
   });
 
   // Signing in or out moves the user on. `replace` keeps the back button from returning to the old page.

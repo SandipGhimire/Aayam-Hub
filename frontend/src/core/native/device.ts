@@ -5,6 +5,7 @@ import { Network } from "@wefterjs/network";
 import { Scanner } from "@wefterjs/scanner";
 import { WefterBridgeError } from "@wefterjs/core";
 
+import { APP_CONFIG } from "@/core/app/config";
 import { isNative } from "./platform";
 import { withoutAutoLock } from "./security";
 
@@ -56,7 +57,7 @@ export function pickFile(): Promise<File | null> {
 
 // ---- Camera
 
-const PERMISSION_MESSAGE = "Allow PersonalApp to use the camera in your phone's settings, then try again.";
+const PERMISSION_MESSAGE = `Allow ${APP_CONFIG.name} to use the camera in your phone's settings, then try again.`;
 
 const isPermissionProblem = (text: string) => /permission|denied/i.test(text);
 

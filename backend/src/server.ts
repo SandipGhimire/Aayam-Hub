@@ -16,7 +16,7 @@ const server = createApp().listen(env.PORT, (error) => {
         logger.error(`Could not start on port ${env.PORT}: ${error.message}`);
         process.exit(1);
     }
-    logger.success(`PersonalApp backend listening on http://localhost:${env.PORT}`);
+    logger.success(`Niji Hub backend listening on http://localhost:${env.PORT}`);
 });
 
 for (const signal of ["SIGINT", "SIGTERM"] as const) {

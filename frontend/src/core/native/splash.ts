@@ -1,5 +1,6 @@
 import type { Router } from "vue-router";
 import { hideSplash, isNativeBridgeAvailable } from "@wefterjs/core";
+import { APP_CONFIG } from "@/core/app/config";
 
 /** Hides the native splash once the first route has painted. Does nothing in a browser. */
 export async function hideSplashWhenReady(router: Router): Promise<void> {
@@ -9,6 +10,6 @@ export async function hideSplashWhenReady(router: Router): Promise<void> {
   try {
     await hideSplash();
   } catch (error) {
-    console.warn("[PersonalApp] Could not hide the splash screen", error);
+    console.warn(`[${APP_CONFIG.name}] Could not hide the splash screen`, error);
   }
 }

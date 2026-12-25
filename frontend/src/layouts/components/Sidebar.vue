@@ -3,6 +3,7 @@ import { X } from "@lucide/vue";
 import { nextTick, useTemplateRef, watch } from "vue";
 import { useRoute } from "vue-router";
 
+import { APP_CONFIG } from "@/core/app/config";
 import { useOverlay } from "@/stores/App/overlay.store";
 import SidebarMenu from "./SidebarMenu.vue";
 
@@ -24,7 +25,7 @@ watch(isOpen, async (open) => {
   <aside class="hidden h-full w-64 shrink-0 flex-col border-r border-line bg-panel lg:flex">
     <div class="flex h-15 items-center gap-3 border-b border-line px-5">
       <AppLogo :size="32" />
-      <span class="font-semibold">PersonalApp</span>
+      <span class="font-semibold">{{ APP_CONFIG.name }}</span>
     </div>
     <SidebarMenu />
   </aside>
@@ -43,7 +44,7 @@ watch(isOpen, async (open) => {
         <div class="pt-safe-2 border-b border-line pb-2">
           <div class="flex h-11 items-center gap-3 pr-2 pl-5">
             <AppLogo :size="32" />
-            <span class="flex-1 font-semibold">PersonalApp</span>
+            <span class="flex-1 font-semibold">{{ APP_CONFIG.name }}</span>
             <button
               type="button"
               aria-label="Close menu"

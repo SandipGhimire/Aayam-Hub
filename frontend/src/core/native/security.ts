@@ -1,5 +1,6 @@
 import { Biometric } from "@wefterjs/biometric";
 
+import { APP_CONFIG } from "@/core/app/config";
 import { isNative } from "./platform";
 
 // ---- Auto-lock
@@ -79,7 +80,7 @@ export async function isBiometricAvailable(): Promise<boolean> {
   try {
     return (await Biometric.isAvailable({ allowDeviceCredential: true })).available;
   } catch (error) {
-    console.warn("[PersonalApp] Could not check for biometrics", error);
+    console.warn(`[${APP_CONFIG.name}] Could not check for biometrics`, error);
     return false;
   }
 }

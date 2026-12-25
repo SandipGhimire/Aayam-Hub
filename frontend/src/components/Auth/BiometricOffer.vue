@@ -2,6 +2,7 @@
 import { ref } from "vue";
 import { storeToRefs } from "pinia";
 
+import { APP_CONFIG } from "@/core/app/config";
 import { errorMessage } from "@/core/utils/error.util";
 import { useAuthStore } from "@/stores/Auth/auth.store";
 
@@ -28,7 +29,7 @@ async function turnOn(): Promise<void> {
 <template>
   <Modal v-model="shouldOfferBiometric" title="Skip the password next time?">
     <p class="mt-2 text-sm leading-relaxed text-ash">
-      Open PersonalApp with your fingerprint, face or phone PIN. Without this, you sign in with your password every
+      Open {{ APP_CONFIG.name }} with your fingerprint, face or phone PIN. Without this, you sign in with your password every
       time the app starts.
     </p>
     <p v-if="message" role="alert" class="mt-3 text-sm text-danger">{{ message }}</p>

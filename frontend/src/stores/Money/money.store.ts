@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 import { computed, ref, shallowRef } from "vue";
 
+import { APP_CONFIG } from "@/core/app/config";
 import { isSessionRemembered } from "@/core/app/jwt";
 import { buildLedger, compareTransactions, totalsOf } from "@/core/lib/money";
 import { applyMoneyChange, dependsOn, EMPTY_MONEY, mergeMoney, targetOf } from "@/core/lib/moneyData";
@@ -130,7 +131,7 @@ export const useMoneyStore = defineStore("money", () => {
         pending: pending.value,
       });
     } catch (error) {
-      console.error("[PersonalApp] Could not save Money", error);
+      console.error(`[${APP_CONFIG.name}] Could not save Money`, error);
       toast.show("Could not save on this phone. Stay online until it has synced.");
     }
   }
