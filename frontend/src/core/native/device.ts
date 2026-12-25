@@ -42,12 +42,13 @@ export function saveFile(name: string, bytes: Uint8Array<ArrayBuffer>): void {
 }
 
 /** Lets the user choose a file. Returns `null` when they cancel. */
-export function pickFile(): Promise<File | null> {
+export function pickFile(accept?: string): Promise<File | null> {
   return withoutAutoLock(
     () =>
       new Promise((resolve) => {
         const input = document.createElement("input");
         input.type = "file";
+        if (accept) input.accept = accept;
         input.addEventListener("change", () => resolve(input.files?.[0] ?? null));
         input.addEventListener("cancel", () => resolve(null));
         input.click();

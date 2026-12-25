@@ -33,7 +33,7 @@ async function choose(): Promise<void> {
   reset();
   result.value = "";
   try {
-    const picked = await pickFile();
+    const picked = await pickFile("application/octet-stream");
     if (!picked) return;
     const bytes = picked.size <= MAX_FILE_SIZE ? new Uint8Array(await picked.arrayBuffer()) : new Uint8Array();
     if (!isBackupFile(bytes)) throw new BackupError(`${picked.name} is not an Authenticator backup.`);
