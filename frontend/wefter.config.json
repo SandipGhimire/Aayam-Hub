@@ -29,7 +29,7 @@
   "environments": {
     "development": {
       "appId": "dev.sandip.aayamhub",
-      "appName": "Aayam Hub"
+      "appName": "Aayam Hub (DEV)"
     },
     "production": {
       "appId": "com.sandip.aayamhub",
