@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildLedger, statementOf, summarize, totalsOf } from "@/core/lib/money";
+import { buildLedger, findNegativeAccount, statementOf, summarize, totalsOf } from "@/core/lib/money";
 import type { Currency, MoneyAccount, MoneyPerson, MoneyTransaction } from "@/core/types/money/money.type";
 import { formatAmount, formatPrice, parseAmount, parsePrice } from "@/core/utils/amount.util";
 
@@ -143,6 +143,30 @@ describe("dollars, as in section 3 of the plan", () => {
       0,
       { value: 2207, amounts: { NPR: 0, USD: 1599 } },
     ]);
+  });
+
+  it("supports opening dollars with no NPR rate until converted", () => {
+    const transitted = [account("bank", 0), account("wallet", 5000, "USD", null)];
+    const initial = buildLedger({ accounts: transitted, people: [], transactions: [] });
+    expect(initial.accounts.get("wallet")).toEqual({ balance: 5000, value: 0 });
+
+    const converted = buildLedger({
+      accounts: transitted,
+      people: [],
+      transactions: list({
+        type: "contra",
+        accountId: "wallet",
+        amount: 5000,
+        toAccountId: "bank",
+        toAmount: 6000,
+        price: 12_000,
+        charge: 1000,
+        chargeFrom: "toAccount",
+      }),
+    });
+    expect(converted.accounts.get("wallet")).toEqual({ balance: 0, value: 0 });
+    expect(converted.accounts.get("bank")).toEqual({ balance: 5000, value: 5000 });
+    expect(summarize(converted, always)).toMatchObject({ exchange: 5000, left: 5000 });
   });
 
   it("takes a load out of the rupees and adds it to the dollars", () => {
@@ -399,5 +423,33 @@ describe("amounts as text", () => {
 
   it("refuses paisa", () => {
     expect(parseAmount("12.50", "NPR")).toBeNull();
+  });
+});
+
+describe("findNegativeAccount", () => {
+  it("flags an account that goes below zero at any point", () => {
+    const mine = [account("cash", 1000), account("wallet", 500, "USD", 13_500)];
+    expect(
+      findNegativeAccount({ accounts: mine, transactions: list({ type: "expense", accountId: "cash", amount: 1000 }) }),
+    ).toBeNull();
+    expect(
+      findNegativeAccount({ accounts: mine, transactions: list({ type: "expense", accountId: "cash", amount: 1001 }) })?.id,
+    ).toBe("cash");
+    expect(
+      findNegativeAccount({
+        accounts: mine,
+        transactions: list({ type: "correction", accountId: "wallet", amount: -501 }),
+      })?.id,
+    ).toBe("wallet");
+    // Going negative on an earlier date before an income still fails.
+    expect(
+      findNegativeAccount({
+        accounts: [account("cash", 0)],
+        transactions: list(
+          { type: "income", date: "2026-12-26", accountId: "cash", amount: 500 },
+          { type: "expense", date: "2026-12-25", accountId: "cash", amount: 100 },
+        ),
+      })?.id,
+    ).toBe("cash");
   });
 });

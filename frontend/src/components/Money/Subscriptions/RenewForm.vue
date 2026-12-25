@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from "vue";
 
+import { findNegativeAccount } from "@/core/lib/money";
 import { nextRenewal, readCycle, readSchedule, scheduleOf, type Schedule } from "@/core/lib/subscriptions";
 import type { FieldErrors } from "@/core/types/app/api.type";
 import type { MoneySubscription } from "@/core/types/money/money.type";
@@ -73,9 +74,38 @@ async function save(): Promise<void> {
     found.amount = [currency.value === "NPR" ? "Enter whole rupees, such as 1200." : "Enter dollars, such as 15.99."];
   }
   if (form.hasExpense && !form.accountId) found.accountId = ["Choose an account."];
+  if (form.hasExpense && amount.value && form.accountId) {
+    const negative = findNegativeAccount(
+      {
+        accounts: money.data.accounts,
+        transactions: [
+          ...money.data.transactions,
+          {
+            id: "__new__",
+            type: "expense",
+            date: form.paidOn,
+            accountId: form.accountId,
+            amount: amount.value,
+            toAccountId: null,
+            toAmount: null,
+            charge: 0,
+            chargeFrom: null,
+            price: null,
+            personId: null,
+            categoryId: subscription.categoryId,
+            subscriptionId: subscription.id,
+            note: "",
+            createdAt: Number.MAX_SAFE_INTEGER,
+          },
+        ],
+      },
+      [form.accountId],
+    );
+    if (negative) found.amount = [`${negative.name} does not have enough balance.`];
+  }
   errors.value = found;
   message.value = "";
-  if (!fields || !amount.value || found.accountId) return;
+  if (!fields || !amount.value || found.accountId || found.amount) return;
 
   const payment = form.hasExpense ? { amount: amount.value, accountId: form.accountId, date: form.paidOn } : null;
   isBusy.value = true;

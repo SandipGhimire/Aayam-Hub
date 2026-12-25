@@ -2,6 +2,7 @@
 import { computed, ref, watch } from "vue";
 
 import Amount from "@/components/Money/Amount.vue";
+import { findNegativeAccount } from "@/core/lib/money";
 import type { MoneyAccount, MoneyPerson } from "@/core/types/money/money.type";
 import { parseAmount } from "@/core/utils/amount.util";
 import { today } from "@/core/utils/date.util";
@@ -37,9 +38,8 @@ const balance = computed(() => {
 /** `null` when it is not an amount. */
 const real = computed(() => {
   const typed = text.value.trim();
-  // A bank account can be overdrawn.
-  const isNegative = isAccount.value ? currency.value === "NPR" && typed.startsWith("-") : side.value === "give";
-  const size = parseAmount(isAccount.value && isNegative ? typed.slice(1) : typed, currency.value);
+  const isNegative = !isAccount.value && side.value === "give";
+  const size = parseAmount(typed, currency.value);
   return size === null ? null : isNegative ? -size || 0 : size;
 });
 const difference = computed(() => (real.value === null ? null : real.value - balance.value));
@@ -56,7 +56,12 @@ async function save(): Promise<void> {
   if (!props.subject || isBusy.value) return;
   error.value = "";
   if (difference.value === null) {
-    error.value = currency.value === "NPR" ? "Enter whole rupees, such as 1200." : "Enter dollars, such as 15.99.";
+    error.value =
+      isAccount.value && text.value.trim().startsWith("-")
+        ? "An account can't go below zero."
+        : currency.value === "NPR"
+          ? "Enter whole rupees, such as 1200."
+          : "Enter dollars, such as 15.99.";
     return;
   }
   if (difference.value === 0) {
@@ -64,23 +69,37 @@ async function save(): Promise<void> {
     toast.show("It matches already.");
     return;
   }
+  const input = {
+    type: "correction" as const,
+    date: today(),
+    accountId: isAccount.value ? props.subject.id : null,
+    amount: difference.value,
+    toAccountId: null,
+    toAmount: null,
+    charge: 0,
+    chargeFrom: null,
+    price: null,
+    personId: isAccount.value ? null : props.subject.id,
+    categoryId: null,
+    subscriptionId: null,
+    note: note.value.trim(),
+  };
+  if (isAccount.value) {
+    const negative = findNegativeAccount(
+      {
+        accounts: money.data.accounts,
+        transactions: [...money.data.transactions, { ...input, id: "__new__", createdAt: Number.MAX_SAFE_INTEGER }],
+      },
+      [props.subject.id],
+    );
+    if (negative) {
+      error.value = `${negative.name} does not have enough balance.`;
+      return;
+    }
+  }
   isBusy.value = true;
   try {
-    await money.add("transactions", {
-      type: "correction",
-      date: today(),
-      accountId: isAccount.value ? props.subject.id : null,
-      amount: difference.value,
-      toAccountId: null,
-      toAmount: null,
-      charge: 0,
-      chargeFrom: null,
-      price: null,
-      personId: isAccount.value ? null : props.subject.id,
-      categoryId: null,
-      subscriptionId: null,
-      note: note.value.trim(),
-    });
+    await money.add("transactions", input);
     isOpen.value = false;
     toast.show("Balance corrected.");
   } catch (failure) {
@@ -102,6 +121,7 @@ async function save(): Promise<void> {
         label="Real balance"
         :prefix="currency === 'USD' ? '$' : 'Rs'"
         :placeholder="currency === 'USD' ? '0.00' : '0'"
+        :inputmode="currency === 'USD' ? 'decimal' : 'numeric'"
         autocomplete="off"
         :error="error"
       />

@@ -16,6 +16,8 @@ export interface TransactionForm {
   accountId: string;
   /** In dollars when rupees are exchanged for dollars, or the other way round. */
   amount: string;
+  /** Total rupees before charges on a dollar-rupee exchange. Optional when `price` is given. */
+  rupees?: string;
   toAccountId: string;
   price: string;
   charge: string;
@@ -53,6 +55,12 @@ export const needsPrice = (type: FormType, sides: Sides) =>
 
 type Result = { input: TransactionInput; errors?: undefined } | { input?: undefined; errors: FieldErrors };
 
+/** Same limit as the server. */
+const MAX_PRICE = 100_000;
+
+/** Rate per dollar (in hundredths of a rupee) from total rupees and dollar cents. */
+export const rateFromTotal = (rupees: number, cents: number) => Math.round((rupees * 10_000) / cents);
+
 /** Checks the form as the server does, and turns it into a transaction. */
 export function readTransaction(form: TransactionForm, sides: Sides, original?: MoneyTransaction | null): Result {
   const { type, date, categoryId } = form;
@@ -70,8 +78,23 @@ export function readTransaction(form: TransactionForm, sides: Sides, original?: 
   if (!amount) errors.amount = [amountMessage(currency)];
 
   const hasPrice = needsPrice(type, { account, target });
-  const price = hasPrice ? parsePrice(form.price) : null;
-  if (hasPrice && !price) errors.price = ["Enter the rate per dollar, such as 135.50."];
+  const rupeesText = exchange ? (form.rupees?.trim() ?? "") : "";
+  let totalRupees: number | null = null;
+  let price: number | null = null;
+
+  if (exchange && rupeesText) {
+    totalRupees = parseAmount(rupeesText, "NPR");
+    if (!totalRupees) {
+      errors.rupees = [amountMessage("NPR")];
+    } else if (amount) {
+      const derived = rateFromTotal(totalRupees, amount);
+      if (derived < 1 || derived > MAX_PRICE) errors.rupees = ["Check the dollar and rupee amounts."];
+      else price = derived;
+    }
+  } else if (hasPrice) {
+    price = parsePrice(form.price);
+    if (!price) errors.price = ["Enter the rate per dollar, such as 135.50."];
+  }
 
   if (!isUnpaid && !account) errors.accountId = ["Choose an account."];
   if (isContra && !target) errors.toAccountId = ["Choose the account it went to."];
@@ -90,7 +113,7 @@ export function readTransaction(form: TransactionForm, sides: Sides, original?: 
   let from = amount ?? 0;
   let to = from;
   if (exchange && price) {
-    const rupees = rupeesOf(from, price, sides, original);
+    const rupees = totalRupees ?? rupeesOf(from, price, sides, original);
     if (rupees === 0) errors.amount = ["This is less than one rupee."];
     if (account?.currency === "NPR") from = rupees;
     else to = rupees;
