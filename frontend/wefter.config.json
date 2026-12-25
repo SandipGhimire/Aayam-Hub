@@ -15,21 +15,28 @@
   "webDir": "dist",
   "icon": "resources/icon.png",
   "launchBackground": "#0a0d12",
+  "splash": {
+    "source": "splash",
+    "minDuration": 3000,
+    "maxDuration": 5000,
+    "dismissOn": "ready",
+    "transition": "fade"
+  },
   "systemBars": {
     "icons": "light"
   },
   "pluginConfig": {},
   "environments": {
     "development": {
-      "appId": "dev.sandip.nijihub",
-      "appName": "Niji Hub"
+      "appId": "dev.sandip.aayamhub",
+      "appName": "Aayam Hub"
     },
     "production": {
-      "appId": "com.sandip.nijihub",
-      "appName": "Niji Hub"
+      "appId": "com.sandip.aayamhub",
+      "appName": "Aayam Hub"
     }
   },
   "permissions": {
-    "camera": "Niji Hub uses the camera to scan 2FA QR codes."
+    "camera": "Aayam Hub uses the camera to scan 2FA QR codes."
   }
 }

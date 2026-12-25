@@ -1,0 +1,28 @@
+<!doctype html>
+<!--
+  Native Wefter splash screen for Aayam Hub, shown in its own web view while the app loads.
+  It closes after splash.minDuration (3000ms) once the app calls hideSplash().
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="splash">
+      <div class="glow"></div>
+      <div class="emblem">
+        <span class="ring"></span>
+        <img src="./mark.svg" alt="" class="mark" />
+      </div>
+      <div class="title">
+        <span class="left">Aayam</span>
+        <span class="spark"></span>
+        <span class="right">Hub</span>
+      </div>
+      <p class="sub">Control · Finance · Security</p>
+      <div class="progress" role="progressbar" aria-label="Loading"><span></span></div>
+    </main>
+  </body>
+</html>
