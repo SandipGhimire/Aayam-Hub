@@ -387,11 +387,13 @@ describe("amounts as text", () => {
 
   it("reads what was typed without rounding", () => {
     expect(["1200", "1,29,618", " 50 ", "0"].map((text) => parseAmount(text, "NPR"))).toEqual([1200, 129_618, 50, 0]);
-    expect(["15.99", "1.1", "7.", "1,000"].map((text) => parseAmount(text, "USD"))).toEqual([1599, 110, 700, 100_000]);
+    expect(["15.99", "1.1", "7.", ".5", ".50", "1,000"].map((text) => parseAmount(text, "USD"))).toEqual([
+      1599, 110, 700, 50, 50, 100_000,
+    ]);
     expect(parsePrice("135.5")).toBe(13_550);
   });
 
-  it.each(["", "abc", "-5", "1.999", ".", "1e5", "99999999999"])("refuses %j", (text) => {
+  it.each(["", "abc", "-5", "1.999", ".999", ".", "1e5", "99999999999"])("refuses %j", (text) => {
     expect(parseAmount(text, "USD")).toBeNull();
   });
 
