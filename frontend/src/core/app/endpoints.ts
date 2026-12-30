@@ -22,6 +22,7 @@ export const money = {
 };
 
 export const notifications = {
+  status: "/notifications/status",
   token: "/notifications/token",
   test: "/notifications/test",
 };

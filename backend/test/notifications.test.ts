@@ -23,6 +23,11 @@ test("registers and removes a device push token", async () => {
     );
     assert.equal(save.status, 200);
 
+    const status = await request("GET", "/notifications/status", undefined, accessToken);
+    assert.equal(status.status, 200);
+    assert.equal(status.data.tokenCount, 1);
+    assert.equal(status.data.tokens[0].hint, "123456");
+
     const remove = await request(
         "DELETE",
         "/notifications/token",

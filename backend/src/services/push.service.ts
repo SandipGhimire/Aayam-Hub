@@ -131,6 +131,21 @@ export function unregisterDeviceToken(userId: string, token: string): void {
         .run();
 }
 
+export function getPushStatus(userId: string) {
+    const account = loadServiceAccount();
+    const rows = db.select().from(deviceTokens).where(eq(deviceTokens.userId, userId)).all();
+    return {
+        firebaseConfigured: Boolean(account),
+        tokenCount: rows.length,
+        tokens: rows.map((row) => ({
+            id: row.id,
+            provider: row.provider,
+            hint: row.token.slice(-6),
+            updatedAt: row.updatedAt,
+        })),
+    };
+}
+
 export async function sendPushToUser(userId: string, payload: PushPayload): Promise<{ sent: number }> {
     const account = loadServiceAccount();
     if (!account) return { sent: 0 };

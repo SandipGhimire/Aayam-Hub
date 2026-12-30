@@ -2,7 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { requireAuth } from "../middleware/auth.ts";
 import { validate } from "../middleware/validate.ts";
-import { registerDeviceToken, sendPushToUser, unregisterDeviceToken } from "../services/push.service.ts";
+import { getPushStatus, registerDeviceToken, sendPushToUser, unregisterDeviceToken } from "../services/push.service.ts";
 import { sendData } from "../utils/response.ts";
 
 const registerSchema = z.object({
@@ -23,6 +23,10 @@ const testPushSchema = z.object({
 export function notificationsRoutes(): Router {
     const router = Router();
     router.use(requireAuth);
+
+    router.get("/status", (req, res) => {
+        sendData(res, getPushStatus(req.userId));
+    });
 
     router.post("/token", validate(registerSchema), (req, res) => {
         const { provider, target } = req.body as z.infer<typeof registerSchema>;
