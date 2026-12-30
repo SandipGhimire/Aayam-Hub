@@ -115,6 +115,36 @@ export const compareTransactions = (a: MoneyTransaction, b: MoneyTransaction) =>
 
 const compareText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
+/**
+ * Returns the first account (among `accountIds`, or all accounts if omitted) whose balance drops below zero
+ * at its opening or after any transaction, or `null` when every checked account stays at zero or above.
+ */
+export function findNegativeAccount(
+  data: Pick<MoneyData, "accounts" | "transactions">,
+  accountIds?: Iterable<string | null | undefined>,
+): MoneyAccount | null {
+  const filter = accountIds ? new Set([...accountIds].filter((id): id is string => !!id)) : null;
+  const targets = filter ? data.accounts.filter(({ id }) => filter.has(id)) : data.accounts;
+  const sorted = [...data.transactions].sort(compareTransactions);
+
+  for (const account of targets) {
+    let balance = account.openingBalance;
+    if (balance < 0) return account;
+    for (const tx of sorted) {
+      if (tx.accountId === account.id) {
+        if (tx.type === "income" || tx.type === "take" || tx.type === "correction") balance += tx.amount;
+        else if (tx.type === "expense" || tx.type === "give") balance -= tx.amount;
+        else if (tx.type === "contra") balance -= tx.amount + (tx.chargeFrom === "account" ? tx.charge : 0);
+      }
+      if (tx.toAccountId === account.id && tx.type === "contra") {
+        balance += (tx.toAmount ?? 0) - (tx.chargeFrom === "toAccount" ? tx.charge : 0);
+      }
+      if (balance < 0) return account;
+    }
+  }
+  return null;
+}
+
 /** Goes through all transactions once, and works out every balance and result on the way. */
 export function buildLedger(data: Pick<MoneyData, "accounts" | "people" | "transactions">): Ledger {
   const accounts = new Map<string, Holding>();

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from "vue";
 
+import { findNegativeAccount } from "@/core/lib/money";
 import type { FieldErrors } from "@/core/types/app/api.type";
 import type { AccountType, Currency, MoneyAccount } from "@/core/types/money/money.type";
 import { amountToText, formatPrice, parseAmount, parsePrice } from "@/core/utils/amount.util";
@@ -41,8 +42,13 @@ const isBusy = ref(false);
 
 const isCurrencyFixed = computed(() => props.account !== null && money.isUsed(props.account.id));
 const isDollars = computed(() => form.currency === "USD");
-/** Dollars come in with loads, each with its own rate. Only an older account can have some from before. */
-const hasOpening = computed(() => !isDollars.value || (props.account?.openingPrice ?? null) !== null);
+const hasOpeningDollars = computed(() => {
+  if (!isDollars.value) return false;
+  const text = form.openingBalance.trim();
+  if (!text || text.startsWith("-")) return false;
+  const parsed = parseAmount(text, "USD");
+  return parsed === null || parsed > 0;
+});
 
 watch(isOpen, (open) => {
   if (!open) return;
@@ -51,7 +57,7 @@ watch(isOpen, (open) => {
     name: account?.name ?? "",
     type: account?.type ?? "bank",
     currency: account?.currency ?? "NPR",
-    openingBalance: account ? amountToText(account.openingBalance, account.currency) : "",
+    openingBalance: account?.openingBalance ? amountToText(account.openingBalance, account.currency) : "",
     openingPrice: account?.openingPrice ? formatPrice(account.openingPrice) : "",
     openingDate: account?.openingDate ?? today(),
     color: account?.color ?? DEFAULT_COLOR,
@@ -66,16 +72,27 @@ function read(): RowInput<"accounts"> | null {
   const name = form.name.trim();
   if (!name) found.name = ["Enter a name."];
 
-  const text = hasOpening.value ? form.openingBalance.trim() : "";
-  // A bank account can be overdrawn.
-  const isNegative = !isDollars.value && text.startsWith("-");
-  const size = text ? parseAmount(isNegative ? text.slice(1) : text, currency) : 0;
+  const text = form.openingBalance.trim();
+  const size = text ? parseAmount(text, currency) : 0;
   if (size === null) {
-    found.openingBalance = [isDollars.value ? "Enter dollars, such as 15.99." : "Enter whole rupees, such as 1200."];
+    found.openingBalance = [
+      text.startsWith("-")
+        ? "An account can't start below zero."
+        : isDollars.value
+          ? "Enter dollars, such as 15.99."
+          : "Enter whole rupees, such as 1200.",
+    ];
+  } else if (props.account && size < props.account.openingBalance) {
+    const negative = findNegativeAccount(
+      { accounts: [{ ...props.account, openingBalance: size }], transactions: money.data.transactions },
+      [props.account.id],
+    );
+    if (negative) found.openingBalance = [`${negative.name} does not have enough balance.`];
   }
 
-  const openingPrice = isDollars.value && size ? parsePrice(form.openingPrice) : null;
-  if (isDollars.value && size && !openingPrice) found.openingPrice = ["Enter the rate per dollar, such as 135.50."];
+  const priceText = isDollars.value && size ? form.openingPrice.trim() : "";
+  const openingPrice = priceText ? parsePrice(priceText) : null;
+  if (priceText && !openingPrice) found.openingPrice = ["Enter the rate per dollar, such as 135.50."];
 
   errors.value = found;
   if (Object.keys(found).length > 0) return null;
@@ -84,7 +101,7 @@ function read(): RowInput<"accounts"> | null {
     type,
     currency,
     color,
-    openingBalance: isNegative ? -(size ?? 0) || 0 : (size ?? 0),
+    openingBalance: size ?? 0,
     openingDate: form.openingDate ?? today(),
     openingPrice,
     archived: props.account?.archived ?? false,
@@ -125,31 +142,28 @@ async function save(): Promise<void> {
         <p v-if="isCurrencyFixed" class="mt-1.5 text-sm text-ash">Fixed, because this account is in use.</p>
         <p v-if="errors.currency" class="mt-1.5 text-sm text-danger">{{ errors.currency[0] }}</p>
       </div>
-      <p v-if="!hasOpening" class="rounded-lg bg-surface px-4 py-3 text-sm text-ash">
-        It starts empty. Load dollars from your bank after this. Every load has its own rate.
-      </p>
       <FormField
-        v-if="hasOpening"
         v-model="form.openingBalance"
         label="Opening balance"
         :prefix="isDollars ? '$' : 'Rs'"
-        placeholder="0"
-        :inputmode="isDollars ? 'decimal' : 'text'"
+        :placeholder="isDollars ? '0.00' : '0'"
+        :inputmode="isDollars ? 'decimal' : 'numeric'"
         autocomplete="off"
-        hint="What it held before the first transaction you add."
+        hint="What it held before the first transaction you add. Leave empty or 0 to start empty."
         :error="errors.openingBalance?.[0]"
       />
       <FormField
-        v-if="isDollars && hasOpening"
+        v-if="hasOpeningDollars"
         v-model="form.openingPrice"
-        label="Rate per dollar"
+        label="Rate per dollar (optional)"
         prefix="Rs"
         placeholder="0.00"
         inputmode="decimal"
         autocomplete="off"
+        hint="Leave empty if these dollars have no NPR rate until converted."
         :error="errors.openingPrice?.[0]"
       />
-      <DateField v-if="hasOpening" v-model="form.openingDate" label="Opening date" :error="errors.openingDate?.[0]" />
+      <DateField v-model="form.openingDate" label="Opening date" :error="errors.openingDate?.[0]" />
       <ColorField v-model="form.color" />
       <p v-if="message" role="alert" class="text-sm text-danger">{{ message }}</p>
       <div class="modal-actions">

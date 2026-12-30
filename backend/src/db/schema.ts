@@ -256,3 +256,19 @@ export const vpsDowntimeEvents = sqliteTable(
         index("vps_downtime_user_ack_idx").on(table.userId, table.acknowledged),
     ]
 );
+
+/** Registered push notification tokens (FCM / APNs) per user device. */
+export const deviceTokens = sqliteTable(
+    "device_tokens",
+    {
+        id: text("id").primaryKey(),
+        userId: text("user_id")
+            .notNull()
+            .references(() => users.id, { onDelete: "cascade" }),
+        provider: text("provider", { enum: ["fcm", "apns"] }).notNull(),
+        token: text("token").notNull().unique(),
+        createdAt: createdAt(),
+        updatedAt: integer("updated_at").notNull(),
+    },
+    (table) => [index("device_tokens_user_idx").on(table.userId)]
+);

@@ -27,9 +27,9 @@ async function setup() {
         call,
         add,
         getAll,
-        bankId: (await add("/accounts", bank)).id as string,
-        cashId: (await add("/accounts", { ...bank, name: "Cash", type: "cash" })).id as string,
-        dollarId: (await add("/accounts", dollars)).id as string,
+        bankId: (await add("/accounts", { ...bank, openingBalance: 100_000 })).id as string,
+        cashId: (await add("/accounts", { ...bank, name: "Cash", type: "cash", openingBalance: 50_000 })).id as string,
+        dollarId: (await add("/accounts", { ...dollars, openingBalance: 50_000, openingPrice: 13_500 })).id as string,
         personId: (await add("/people", { name: "Ram", openingDate: date })).id as string,
         expenseId: categoryId("expense"),
         incomeId: categoryId("income"),
@@ -80,8 +80,10 @@ const examples = (ids: Setup): Record<string, object> => ({
         accountId: ids.dollarId,
         amount: 5000,
         toAccountId: ids.bankId,
-        toAmount: 6700,
-        price: 13_400,
+        toAmount: 6000,
+        price: 12_000,
+        charge: 1000,
+        chargeFrom: "toAccount",
     },
     give: { type: "give", accountId: ids.cashId, personId: ids.personId, amount: 5000 },
     "give in dollars": { type: "give", accountId: ids.dollarId, personId: ids.personId, amount: 1000, price: 13_500 },
@@ -286,16 +288,87 @@ test("what is in use can be archived but not deleted", async () => {
 test("accounts keep a currency and price that fit", async () => {
     const ids = await setup();
     const add = async (body: object) => (await ids.call("POST", "/accounts", body)).status;
-    assert.equal(await add({ ...dollars, openingBalance: 5000 }), 422);
+    assert.equal(await add({ ...dollars, openingBalance: 5000 }), 201);
     assert.equal(await add({ ...dollars, openingBalance: 5000, openingPrice: 13_500 }), 201);
     assert.equal(await add({ ...bank, openingPrice: 13_500 }), 422);
-    assert.equal(await add({ ...bank, openingBalance: -500 }), 201);
+    assert.equal(await add({ ...bank, openingBalance: -500 }), 422);
 
     assert.equal((await ids.call("PATCH", `/accounts/${ids.cashId}`, { currency: "USD" })).status, 200);
     await ids.add("/transactions", { date, ...examples(ids).income });
     const refused = await ids.call("PATCH", `/accounts/${ids.bankId}`, { currency: "USD" });
     assert.equal(refused.status, 422);
     assert.ok(refused.errors.currency);
+});
+
+test("accounts can never go below zero", async () => {
+    const ids = await setup();
+    const { id: emptyId } = await ids.add("/accounts", { ...bank, name: "Empty", openingBalance: 1000 });
+    const { id: otherId } = await ids.add("/accounts", { ...bank, name: "Other", openingBalance: 0 });
+    const addTx = (body: object) => ids.call("POST", "/transactions", { date, ...body });
+
+    // Expense, give, contra (with charge), and negative correction cannot exceed available balance.
+    assert.equal((await addTx({ type: "expense", accountId: emptyId, amount: 1001, categoryId: ids.expenseId })).status, 422);
+    assert.equal((await addTx({ type: "give", accountId: emptyId, personId: ids.personId, amount: 1001 })).status, 422);
+    assert.equal(
+        (
+            await addTx({
+                type: "contra",
+                accountId: emptyId,
+                toAccountId: otherId,
+                amount: 1000,
+                toAmount: 1000,
+                charge: 1,
+                chargeFrom: "account",
+            })
+        ).status,
+        422
+    );
+    assert.equal((await addTx({ type: "correction", accountId: emptyId, amount: -1001 })).status, 422);
+
+    // Spending down to exactly zero is allowed.
+    const spent = await ids.add("/transactions", {
+        type: "expense",
+        date,
+        accountId: emptyId,
+        amount: 1000,
+        categoryId: ids.expenseId,
+    });
+
+    // Lowering opening balance below what transactions need is refused.
+    assert.equal((await ids.call("PATCH", `/accounts/${emptyId}`, { openingBalance: 999 })).status, 422);
+
+    // Back-dated expense before an income is refused.
+    const funded = await ids.add("/transactions", {
+        type: "income",
+        date: "2026-12-26",
+        accountId: emptyId,
+        amount: 500,
+        categoryId: ids.incomeId,
+    });
+    assert.equal(
+        (
+            await ids.call("POST", "/transactions", {
+                type: "expense",
+                date: "2026-12-25",
+                accountId: emptyId,
+                amount: 100,
+                categoryId: ids.expenseId,
+            })
+        ).status,
+        422
+    );
+
+    // Spending after the income works, but deleting or shrinking that income is then refused.
+    await ids.add("/transactions", {
+        type: "expense",
+        date: "2026-12-27",
+        accountId: emptyId,
+        amount: 400,
+        categoryId: ids.expenseId,
+    });
+    assert.equal((await ids.call("DELETE", `/transactions/${funded.id}`)).status, 422);
+    assert.equal((await ids.call("PATCH", `/transactions/${funded.id}`, { amount: 300 })).status, 422);
+    assert.equal((await ids.call("PATCH", `/transactions/${spent.id}`, { amount: 1100 })).status, 422);
 });
 
 test("a category's kind is fixed", async () => {

@@ -18,10 +18,11 @@ export const formatPrice = (price: number) => (price / 100).toFixed(2);
 
 /** Reads digits as text, because `15.99 * 100` is not exactly 1599. `null` when it is not an amount. */
 function parseDecimal(text: string, decimals: number): number | null {
-  const match = /^(\d+)(?:\.(\d*))?$/.exec(text.replace(/[\s,]/g, ""));
+  const match = /^(\d*)(?:\.(\d*))?$/.exec(text.replace(/[\s,]/g, ""));
+  const whole = match?.[1] ?? "";
   const fraction = match?.[2] ?? "";
-  if (!match || fraction.length > decimals) return null;
-  const value = Number(`${match[1]}${fraction.padEnd(decimals, "0")}`);
+  if (!match || (!whole && !fraction) || fraction.length > decimals) return null;
+  const value = Number(`${whole || "0"}${fraction.padEnd(decimals, "0")}`);
   return value <= MAX_AMOUNT ? value : null;
 }
 

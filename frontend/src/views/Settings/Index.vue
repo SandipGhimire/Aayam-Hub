@@ -95,5 +95,18 @@ async function toggle(): Promise<void> {
         <AppButton variant="danger" @click="signOut">Sign out</AppButton>
       </div>
     </Panel>
+
+    <Panel title="Notifications">
+      <RouterLink
+        :to="{ name: 'settings.notifications' }"
+        class="flex items-center gap-4 rounded-xl p-4 transition-colors hover:bg-surface"
+      >
+        <div class="min-w-0 flex-1">
+          <h3 class="font-medium">Push & local notifications</h3>
+          <p class="mt-0.5 text-sm text-ash">Check device registration and send test alerts</p>
+        </div>
+        <ChevronRight :size="20" class="shrink-0 text-ash" />
+      </RouterLink>
+    </Panel>
   </div>
 </template>

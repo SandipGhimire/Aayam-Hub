@@ -2,6 +2,7 @@ import { and, desc, eq, gte, lte } from "drizzle-orm";
 import { moneyTransactions } from "../../db/schema.ts";
 import type { CreateTransactionInput, TransactionQuery, UpdateTransactionInput } from "../../schemas/money.schema.ts";
 import type { FieldErrors } from "../../utils/httpError.ts";
+import { assertAccountsNonNegative } from "./balance.ts";
 import { accountStore, assertNoErrors, categoryStore, personStore, subscriptionStore, transactionStore, type Fields } from "./store.ts";
 import { refersTo } from "./usage.ts";
 
@@ -88,8 +89,9 @@ function check(userId: string, transaction: TransactionFields): void {
     }
     if (isExchange && toAmount !== null && price !== null) {
         const [rupees, cents] = account.currency === "NPR" ? [amount, toAmount] : [toAmount, amount];
-        // Banks don't all round the same way.
-        if (Math.abs(rupees - inRupees(cents, price)) > 1) fail("price", "The price does not match the two amounts.");
+        // Banks don't all round the same way, and a 2-decimal rate can be off by up to half a paisa per dollar.
+        const tolerance = Math.max(1, Math.ceil(cents / 20_000));
+        if (Math.abs(rupees - inRupees(cents, price)) > tolerance) fail("price", "The price does not match the two amounts.");
     }
 
     assertNoErrors(errors);
@@ -117,12 +119,31 @@ export function listTransactions(userId: string, query: TransactionQuery) {
 export const getTransaction = (userId: string, id: string) => transactionStore.get(userId, id);
 
 export function createTransaction(userId: string, input: CreateTransactionInput) {
-    return transactionStore.create(userId, input, () => check(userId, input));
+    return transactionStore.create(userId, input, () => {
+        check(userId, input);
+        assertAccountsNonNegative(userId, [input.accountId, input.toAccountId], {
+            upsert: { ...input, id: input.id ?? "__new__", createdAt: Number.MAX_SAFE_INTEGER },
+            field: "amount",
+        });
+    });
 }
 
 /** The type can change too, as long as the result is complete. */
 export function updateTransaction(userId: string, id: string, changes: UpdateTransactionInput) {
-    return transactionStore.update(userId, id, changes, (next) => check(userId, next));
+    return transactionStore.update(userId, id, changes, (next, current) => {
+        check(userId, next);
+        assertAccountsNonNegative(userId, [current.accountId, current.toAccountId, next.accountId, next.toAccountId], {
+            upsert: next,
+            field: "amount",
+        });
+    });
 }
 
-export const deleteTransaction = (userId: string, id: string) => transactionStore.remove(userId, id);
+export function deleteTransaction(userId: string, id: string): void {
+    transactionStore.remove(userId, id, () => {
+        const current = transactionStore.get(userId, id);
+        assertAccountsNonNegative(userId, [current.accountId, current.toAccountId], {
+            removeId: id,
+        });
+    });
+}

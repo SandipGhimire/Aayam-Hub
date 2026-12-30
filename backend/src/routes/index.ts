@@ -3,6 +3,7 @@ import { authRoutes } from "./auth.routes.ts";
 import { authenticatorRoutes } from "./authenticator.routes.ts";
 import { moneyRoutes } from "./money.routes.ts";
 import { serverRoutes } from "./servers.routes.ts";
+import { notificationsRoutes } from "./notifications.routes.ts";
 
 export function apiRoutes(): Router {
     const router = Router();
@@ -20,6 +21,7 @@ export function apiRoutes(): Router {
     router.use("/authenticator", authenticatorRoutes());
     router.use("/money", moneyRoutes());
     router.use("/servers", serverRoutes());
+    router.use("/notifications", notificationsRoutes());
 
     return router;
 }

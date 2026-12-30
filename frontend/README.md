@@ -5,7 +5,7 @@ Vue 3 + TypeScript + Vite + Tailwind CSS + Pinia frontend packaged for Android &
 ## Wefter Plugins Used
 
 Configured in [wefter.config.json](./wefter.config.json):
-- `@wefterjs/app`, `@wefterjs/biometric`, `@wefterjs/clipboard`, `@wefterjs/dialog`, `@wefterjs/haptics`, `@wefterjs/network`, `@wefterjs/scanner`, `@wefterjs/secure-storage`, `@wefterjs/share`, `@wefterjs/storage`
+- `@wefterjs/app`, `@wefterjs/background`, `@wefterjs/biometric`, `@wefterjs/clipboard`, `@wefterjs/dialog`, `@wefterjs/haptics`, `@wefterjs/network`, `@wefterjs/notifications`, `@wefterjs/push-notification`, `@wefterjs/scanner`, `@wefterjs/secure-storage`, `@wefterjs/share`, `@wefterjs/storage`
 
 ## Scripts
 

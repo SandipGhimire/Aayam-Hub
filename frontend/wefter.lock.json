@@ -1,45 +1,57 @@
 {
   "plugins": {
     "app": {
+      "resolved": "1.1.0",
+      "integrity": "sha256-3d8a0196f83a4343ddcad922ed4a00f2afd544f3971ff11252a576d8ff1a731c"
+    },
+    "background": {
       "resolved": "1.0.0",
-      "integrity": "sha256-83f4b6272f4b027f84bbaa3d59305866053573864fd7c517eda12dc91f8f790c"
+      "integrity": "sha256-28a2bc18d1d31072e83714eb39fc3ba43cb5de12082deed6129ee8fc16cecf2a"
     },
     "biometric": {
-      "resolved": "1.0.0",
-      "integrity": "sha256-571e2982f8f3677be2206cc5437549308ec99de0e95a574ff914f35dd1f2780b"
+      "resolved": "1.1.0",
+      "integrity": "sha256-91bf04952d052d61bdd4ad81ef874b3faf22f68057bfaea5140579a89f8a3316"
     },
     "clipboard": {
-      "resolved": "1.0.0",
-      "integrity": "sha256-88afccd378ad973d0cac91fbeab754a4cac9f4e5685cbc774120d21d65ff4a70"
+      "resolved": "1.1.0",
+      "integrity": "sha256-6b3614be5bc535fbbca8b32f0d3a9bd816d1c81806aa50cffe0e9d482816a131"
     },
     "dialog": {
-      "resolved": "1.0.0",
-      "integrity": "sha256-c97fbdc9de7a11a43a22c8541801432ee136e865c250d99b9c74da329b6c61b9"
+      "resolved": "1.1.0",
+      "integrity": "sha256-45f252780d8f18443458e1601c57065376a9d8ad39523b0c315b433280133f23"
     },
     "haptics": {
-      "resolved": "1.0.1",
-      "integrity": "sha256-2572cf0a7af8b2cc804851d717af66e2bf50d442847899923e42ebcd71ee8137"
+      "resolved": "1.1.0",
+      "integrity": "sha256-341f8d4735634dce435d45c1212c728707e5bf2b2c637618b30506b2c6663b39"
     },
     "network": {
+      "resolved": "1.1.0",
+      "integrity": "sha256-800cdb9c9c8ed00a208d23fa91037ea3fbc0d886b44ecb04ffeb560ffd0c5b18"
+    },
+    "notifications": {
       "resolved": "1.0.0",
-      "integrity": "sha256-706fe8aa02e2caa6cd7f1b26f9951cf5b2a2e69bf9f03db03aeec2fa219d1514"
+      "integrity": "sha256-ad170155d28f6836ab83a7c497e5b04223b78897a2c481b15f9d530c0321cd0a"
+    },
+    "push-notification": {
+      "resolved": "1.0.0",
+      "integrity": "sha256-27cd08389d191c25ab44a9b2b7535b4478c71f0de293c9948e0305ffc1802397"
     },
     "scanner": {
-      "resolved": "1.0.0",
-      "integrity": "sha256-63788e8d80338118f7897165eb1098e3473a41934aa7884562598d9e74c01c43"
+      "resolved": "1.1.0",
+      "integrity": "sha256-05fa2a2650ce30d52e106c6567d249fc250d649c31a37a29a59642e59f350c53"
     },
     "secure-storage": {
-      "resolved": "1.0.0",
-      "integrity": "sha256-f445e5e0d13e66554c4c042074ad95e4592a47d79be42dc98b10243570d20652"
+      "resolved": "1.1.0",
+      "integrity": "sha256-7b8b4c1b27fe4aa62ffeeca2855526991d415e2a3967ec405680245dfa9bef6d"
     },
     "share": {
-      "resolved": "1.0.0",
-      "integrity": "sha256-3a8ca3a6a81866a381945f8e992b07077e8887a2791a10e688d4d34017e1559c"
+      "resolved": "1.1.0",
+      "integrity": "sha256-aed12051137b4b733c4de1ccf9d2fed59f3edcd2777f3a13c60741fd7e72889a"
     },
     "storage": {
-      "resolved": "1.0.0",
-      "integrity": "sha256-b8cb48d75c5642cd64b13792e53c2c3081284f6396be3f7505194fdb6cbea8aa"
+      "resolved": "1.1.0",
+      "integrity": "sha256-e3d361cafa41b3394de288822350b307598cbe33583967cff8d86ca8e7c7473b"
     }
   },
-  "syncedAt": "2026-12-29T06:18:16.626Z"
+  "syncedAt": "2026-12-30T12:02:25.967Z"
 }

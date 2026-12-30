@@ -1,16 +1,17 @@
 <script setup lang="ts">
-import { Copy, Trash2, TriangleAlert, UserPlus } from "@lucide/vue";
+import { Copy, Trash2, UserPlus } from "@lucide/vue";
 import { computed, reactive, ref, shallowRef, watch } from "vue";
 
 import PersonForm from "@/components/Money/People/PersonForm.vue";
 import { categoryIcon } from "@/core/app/moneyIcons";
-import { buildLedger } from "@/core/lib/money";
+import { findNegativeAccount, inRupees } from "@/core/lib/money";
 import {
   amountCurrency,
   canLoadFrom,
   isExchange,
   isLoan,
   needsPrice,
+  rateFromTotal,
   readTransaction,
   type FormType,
   type TransactionForm,
@@ -18,7 +19,7 @@ import {
 } from "@/core/lib/transactionForm";
 import type { FieldErrors } from "@/core/types/app/api.type";
 import type { MoneyTransaction } from "@/core/types/money/money.type";
-import { amountToText, formatAmount, formatPrice } from "@/core/utils/amount.util";
+import { amountToText, formatAmount, formatPrice, parseAmount, parsePrice } from "@/core/utils/amount.util";
 import { today } from "@/core/utils/date.util";
 import { errorMessage } from "@/core/utils/error.util";
 import { useConfirmStore } from "@/stores/App/confirm.store";
@@ -58,6 +59,7 @@ const form = reactive<TransactionForm>({
   personId: "",
   accountId: "",
   amount: "",
+  rupees: "",
   toAccountId: "",
   price: "",
   charge: "",
@@ -69,6 +71,8 @@ const errors = ref<FieldErrors>({});
 const message = ref("");
 const isBusy = ref(false);
 const isAddingPerson = ref(false);
+/** Which exchange field the user typed last, so changing dollars recalculates the other. */
+const lastExchangeInput = ref<"rupees" | "price">("rupees");
 /** The transaction that is changed. `null` for a new one, also when it started as a copy. */
 const edited = shallowRef<MoneyTransaction | null>(null);
 
@@ -132,17 +136,6 @@ const chargeOptions = computed(() => [
 /** What saving would do. `null` while something is missing. */
 const result = computed(() => readTransaction(form, sides.value, edited.value).input ?? null);
 
-/** More dollars go out than the app knows of. That is allowed, but their cost is then a guess. */
-const isShort = computed(() => {
-  if (sides.value.account?.currency !== "USD" || !result.value) return false;
-  const id = edited.value?.id ?? "new";
-  const createdAt = edited.value?.createdAt ?? Date.now();
-  const others = money.data.transactions.filter((item) => item.id !== id);
-  const transactions = [...others, { ...result.value, id, createdAt }];
-  const { entries } = buildLedger({ ...money.data, transactions });
-  return entries.some((entry) => entry.isShort && entry.transaction.id === id);
-});
-
 /** What the loaded or sold dollars come to, before a charge. */
 const exchanged = computed(() => {
   if (!exchange.value || !result.value) return null;
@@ -183,15 +176,74 @@ function chooseAccounts(type: FormType): void {
   if (type === "contra") useBankForLoad();
 }
 
+function syncChargeSide(): void {
+  if (form.charge.trim()) return;
+  form.chargeFrom =
+    exchange.value && sides.value.account?.currency === "USD" && sides.value.target?.currency === "NPR"
+      ? "toAccount"
+      : "account";
+}
+
+function onAmountInput(value: string): void {
+  form.amount = value;
+  if (!exchange.value) return;
+  const cents = parseAmount(value, "USD");
+  if (!cents) return;
+  if (lastExchangeInput.value === "rupees") {
+    const rupees = parseAmount(form.rupees ?? "", "NPR");
+    if (rupees) form.price = formatPrice(rateFromTotal(rupees, cents));
+  } else {
+    const price = parsePrice(form.price);
+    if (price) form.rupees = amountToText(inRupees(cents, price), "NPR");
+  }
+}
+
+function onRupeesInput(value: string): void {
+  lastExchangeInput.value = "rupees";
+  form.rupees = value;
+  if (!value.trim()) {
+    form.price = "";
+    return;
+  }
+  const cents = parseAmount(form.amount, "USD");
+  const rupees = parseAmount(value, "NPR");
+  if (cents && rupees) form.price = formatPrice(rateFromTotal(rupees, cents));
+}
+
+function onPriceInput(value: string): void {
+  lastExchangeInput.value = "price";
+  form.price = value;
+  if (!exchange.value) return;
+  if (!value.trim()) {
+    form.rupees = "";
+    return;
+  }
+  const cents = parseAmount(form.amount, "USD");
+  const price = parsePrice(value);
+  if (cents && price) form.rupees = amountToText(inRupees(cents, price), "NPR");
+}
+
 function fill(transaction: MoneyTransaction | null): void {
   const { type = "expense", accountId, toAccountId, personId = "" } = props.preset;
-  Object.assign(form, { type, personId, date: today(), amount: "", price: "", charge: "", categoryId: "", note: "" });
+  Object.assign(form, {
+    type,
+    personId,
+    date: today(),
+    amount: "",
+    rupees: "",
+    price: "",
+    charge: "",
+    categoryId: "",
+    note: "",
+  });
   form.chargeFrom = "account";
   form.isUnpaid = false;
+  lastExchangeInput.value = "rupees";
   if (!transaction) {
     chooseAccounts(type);
     if (accountId) changeAccount(accountId);
     if (toAccountId) changeTarget(toAccountId);
+    syncChargeSide();
     return;
   }
 
@@ -210,6 +262,9 @@ function fill(transaction: MoneyTransaction | null): void {
   form.chargeFrom = transaction.chargeFrom ?? "account";
   // An exchange is always typed in dollars.
   form.amount = amountToText((isLoad.value ? transaction.toAmount : transaction.amount) ?? 0, currency.value);
+  if (exchange.value) {
+    form.rupees = amountToText((isLoad.value ? transaction.amount : transaction.toAmount) ?? 0, "NPR");
+  }
   if (transaction.charge > 0) form.charge = amountToText(transaction.charge, chargeCurrency.value);
 }
 
@@ -226,6 +281,7 @@ function copy(): void {
   edited.value = null;
   form.date = today();
   form.price = "";
+  form.rupees = "";
   errors.value = {};
 }
 
@@ -237,8 +293,10 @@ function changeType(type: FormType): void {
     chooseAccounts(type);
     if (props.preset.accountId) changeAccount(props.preset.accountId);
     if (props.preset.toAccountId) changeTarget(props.preset.toAccountId);
+    syncChargeSide();
   } else if (type === "contra" && !form.toAccountId) {
     form.toAccountId = targetOptions.value[0]?.value ?? "";
+    syncChargeSide();
   }
 }
 
@@ -247,12 +305,14 @@ function changeAccount(accountId: string): void {
   if (accountId === form.toAccountId) form.toAccountId = form.accountId;
   form.accountId = accountId;
   useBankForLoad();
+  syncChargeSide();
 }
 
 function changeTarget(accountId: string): void {
   if (accountId === form.accountId) form.accountId = form.toAccountId;
   form.toAccountId = accountId;
   useBankForLoad();
+  syncChargeSide();
 }
 
 /** Moves a load to the bank of the last one when it would come out of something else, such as cash. */
@@ -276,6 +336,22 @@ async function save(): Promise<void> {
     input = read.input;
   }
   if (!input) return;
+
+  const candidate: MoneyTransaction = edited.value
+    ? { ...edited.value, ...input }
+    : { ...(input as TransactionInput), id: "__new__", createdAt: Number.MAX_SAFE_INTEGER };
+  const others = edited.value ? money.data.transactions.filter((item) => item.id !== edited.value!.id) : money.data.transactions;
+  const negative = findNegativeAccount(
+    { accounts: money.data.accounts, transactions: [...others, candidate] },
+    [edited.value?.accountId, edited.value?.toAccountId, candidate.accountId, candidate.toAccountId],
+  );
+  if (negative) {
+    const text = `${negative.name} does not have enough balance.`;
+    if (isCorrection.value) message.value = text;
+    else errors.value = { ...errors.value, amount: [text] };
+    return;
+  }
+
   isBusy.value = true;
   try {
     if (edited.value) await money.update("transactions", edited.value.id, input);
@@ -290,6 +366,19 @@ async function save(): Promise<void> {
 }
 
 async function remove(): Promise<void> {
+  if (!edited.value || isBusy.value) return;
+  message.value = "";
+  const negative = findNegativeAccount(
+    {
+      accounts: money.data.accounts,
+      transactions: money.data.transactions.filter((item) => item.id !== edited.value!.id),
+    },
+    [edited.value.accountId, edited.value.toAccountId],
+  );
+  if (negative) {
+    message.value = `${negative.name} would go below zero without this transaction.`;
+    return;
+  }
   const isSure = await confirm.ask({
     title: "Delete this transaction?",
     text: "The balances change as if it never happened. This can't be undone.",
@@ -326,24 +415,38 @@ async function remove(): Promise<void> {
 
         <div class="grid gap-3" :class="hasPrice ? 'grid-cols-2' : 'grid-cols-1'">
           <FormField
-            v-model="form.amount"
+            :model-value="form.amount"
             :label="isLoad ? 'Dollars loaded' : exchange ? 'Dollars' : 'Amount'"
             :prefix="isDollars ? '$' : 'Rs'"
             :placeholder="isDollars ? '0.00' : '0'"
             :inputmode="isDollars ? 'decimal' : 'numeric'"
             autocomplete="off"
             :error="errors.amount?.[0]"
+            @update:model-value="onAmountInput"
+          />
+          <FormField
+            v-if="exchange"
+            :model-value="form.rupees ?? ''"
+            :label="isLoad ? 'Total cost' : 'Converted amount'"
+            prefix="Rs"
+            placeholder="0"
+            inputmode="numeric"
+            autocomplete="off"
+            :error="errors.rupees?.[0]"
+            @update:model-value="onRupeesInput"
           />
           <!-- Always empty at first, because the rate is different every day. -->
           <FormField
             v-if="hasPrice"
-            v-model="form.price"
+            :model-value="form.price"
+            :class="{ 'col-span-2': exchange }"
             label="Rate per dollar"
             prefix="Rs"
             placeholder="0.00"
             inputmode="decimal"
             autocomplete="off"
             :error="errors.price?.[0]"
+            @update:model-value="onPriceInput"
           />
         </div>
 
@@ -448,12 +551,6 @@ async function remove(): Promise<void> {
           <dd class="shrink-0 font-medium tabular-nums">{{ effect.amount }}</dd>
         </div>
       </dl>
-      <p v-if="isShort" role="status" class="flex gap-3 rounded-lg bg-surface px-4 py-3 text-sm text-ash">
-        <TriangleAlert :size="18" class="mt-0.5 shrink-0 text-warning" />
-        These are more dollars than this account has here. You can still save it. The extra counts at the last rate you
-        typed, until you add the missing load.
-      </p>
-
       <p v-if="message" role="alert" class="text-sm text-danger">{{ message }}</p>
       <div class="modal-actions">
         <template v-if="edited">

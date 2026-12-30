@@ -31,6 +31,12 @@ export const authRoutes: RouteRecordRaw = {
       component: () => import("@/views/Settings/Index.vue"),
       meta: { title: "Settings" },
     },
+    {
+      path: "settings/notifications",
+      name: "settings.notifications",
+      component: () => import("@/views/Settings/Notifications.vue"),
+      meta: { title: "Notifications" },
+    },
     { path: "about", name: "about", component: () => import("@/views/About/Index.vue"), meta: { title: "About" } },
     ...devRoutes,
   ],

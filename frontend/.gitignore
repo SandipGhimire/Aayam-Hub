@@ -4,3 +4,4 @@ dist/
 *.local
 .wefter/
 build/
+secret/

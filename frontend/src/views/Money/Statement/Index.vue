@@ -113,7 +113,12 @@ const menu = computed<MenuItem[]>(() => [
               <Amount :value="isPerson ? Math.abs(balance) : balance" :currency="currency" />
             </p>
             <p v-if="currency === 'USD'" class="mt-1 text-sm text-ash">
-              Cost you <Amount :value="money.ledger.accounts.get(id)?.value ?? 0" /> with charges
+              <template v-if="balance > 0 && (money.ledger.accounts.get(id)?.value ?? 0) === 0">
+                No NPR rate set yet — valued when converted
+              </template>
+              <template v-else>
+                Cost you <Amount :value="money.ledger.accounts.get(id)?.value ?? 0" /> with charges
+              </template>
             </p>
             <p v-if="person?.dueDate" class="mt-1 text-sm text-ash">Due {{ formatDate(person.dueDate) }}</p>
             <a

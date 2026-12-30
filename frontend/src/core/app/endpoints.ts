@@ -29,4 +29,10 @@ export const servers = {
   ackAlert: (alertId: string) => `/servers/alerts/${alertId}/ack`,
 };
 
+export const notifications = {
+  status: "/notifications/status",
+  token: "/notifications/token",
+  test: "/notifications/test",
+};
+
 export const health = "/health";

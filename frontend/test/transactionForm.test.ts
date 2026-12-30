@@ -88,6 +88,31 @@ describe("the entry form", () => {
     expect(input).toMatchObject({ amount: 5000, toAmount: 6900, price: 13_800 });
   });
 
+  it("exchanges dollars by total rupees and deducts charges from what arrives", () => {
+    const sold = read(
+      { type: "contra", amount: "50", rupees: "6000", charge: "1000", chargeFrom: "toAccount" },
+      { account: wallet, target: bank },
+    );
+    expect(sold.input).toMatchObject({
+      amount: 5000,
+      toAmount: 6000,
+      price: 12_000,
+      charge: 1000,
+      chargeFrom: "toAccount",
+    });
+    const loaded = read(
+      { type: "contra", amount: "50", rupees: "6750", charge: "200", chargeFrom: "account" },
+      { account: bank, target: wallet },
+    );
+    expect(loaded.input).toMatchObject({
+      amount: 6750,
+      toAmount: 5000,
+      price: 13_500,
+      charge: 200,
+      chargeFrom: "account",
+    });
+  });
+
   it("saves an expense that is not paid yet for a person, without an account", () => {
     const { input } = read({ isUnpaid: true, personId: "shop" }, { account: bank });
     expect(input).toMatchObject({ type: "expense", accountId: null, personId: "shop", categoryId: "food" });

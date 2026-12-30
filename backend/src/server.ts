@@ -12,12 +12,12 @@ try {
     process.exit(1);
 }
 
-const server = createApp().listen(env.PORT, (error) => {
+const server = createApp().listen(env.PORT, "0.0.0.0", (error) => {
     if (error) {
         logger.error(`Could not start on port ${env.PORT}: ${error.message}`);
         process.exit(1);
     }
-    logger.success(`Aayam Hub backend listening on http://localhost:${env.PORT}`);
+    logger.success(`Aayam Hub backend listening on http://0.0.0.0:${env.PORT}`);
     startServerMonitor();
 });
 
