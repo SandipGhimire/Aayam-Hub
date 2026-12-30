@@ -1,14 +1,21 @@
 import { defineStore } from "pinia";
 import { ref } from "vue";
 
+import { isNetworkError } from "@/composables/useOnlineStatus";
 import { api } from "@/core/app/api";
 import { servers as endpoints } from "@/core/app/endpoints";
 import type { ApiResponse } from "@/core/types/app/api.type";
 import type {
   CreateServerPayload,
+  DiscoveredServer,
+  DiscoverServersPayload,
   DowntimeAlert,
-  DowntimeEvent,
+  ImportServersPayload,
+  LogRange,
   PowerAction,
+  ServerDetailResponse,
+  ServerLogSummary,
+  ServerMetricLog,
   UpdateServerPayload,
   VpsServer,
 } from "@/core/types/servers/server.type";
@@ -19,6 +26,7 @@ export const useServersStore = defineStore("servers", () => {
   const alerts = ref<DowntimeAlert[]>([]);
   const isLoading = ref(false);
   const loadError = ref("");
+  const isOfflineError = ref(false);
 
   function upsert(server: VpsServer): void {
     const index = servers.value.findIndex((item) => item.id === server.id);
@@ -29,20 +37,46 @@ export const useServersStore = defineStore("servers", () => {
   async function load(): Promise<void> {
     isLoading.value = true;
     loadError.value = "";
+    isOfflineError.value = false;
     try {
       const { data } = await api.get<ApiResponse<{ servers: VpsServer[]; alerts: DowntimeAlert[] }>>(endpoints.all);
       servers.value = data.data.servers;
       alerts.value = data.data.alerts;
     } catch (error) {
+      isOfflineError.value = isNetworkError(error);
       loadError.value = errorMessage(error);
     } finally {
       isLoading.value = false;
     }
   }
 
-  async function fetchDetail(id: string): Promise<{ server: VpsServer; events: DowntimeEvent[] }> {
-    const { data } = await api.get<ApiResponse<{ server: VpsServer; events: DowntimeEvent[] }>>(endpoints.item(id));
+  async function fetchDetail(id: string, range: LogRange = "7d"): Promise<ServerDetailResponse> {
+    const { data } = await api.get<ApiResponse<ServerDetailResponse>>(endpoints.item(id), {
+      params: { range },
+    });
     upsert(data.data.server);
+    return data.data;
+  }
+
+  async function fetchLogs(
+    id: string,
+    range: LogRange = "7d",
+  ): Promise<{ logs: ServerMetricLog[]; recentLogs: ServerMetricLog[]; summary: ServerLogSummary }> {
+    const { data } = await api.get<
+      ApiResponse<{ logs: ServerMetricLog[]; recentLogs: ServerMetricLog[]; summary: ServerLogSummary }>
+    >(endpoints.logs(id), { params: { range } });
+    return data.data;
+  }
+
+  async function discoverServers(payload: DiscoverServersPayload): Promise<DiscoveredServer[]> {
+    const { data } = await api.post<ApiResponse<{ servers: DiscoveredServer[] }>>(endpoints.discover, payload);
+    return data.data.servers;
+  }
+
+  async function importServers(payload: ImportServersPayload): Promise<{ imported: VpsServer[]; skipped: number }> {
+    const { data } = await api.post<ApiResponse<{ imported: VpsServer[]; skipped: number }>>(endpoints.import, payload);
+    for (const item of data.data.imported) upsert(item);
+    await load();
     return data.data;
   }
 
@@ -87,8 +121,12 @@ export const useServersStore = defineStore("servers", () => {
     alerts,
     isLoading,
     loadError,
+    isOfflineError,
     load,
     fetchDetail,
+    fetchLogs,
+    discoverServers,
+    importServers,
     addServer,
     updateServer,
     removeServer,

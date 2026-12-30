@@ -43,6 +43,13 @@
       "when": 1798632145161,
       "tag": "0005_push_tokens",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1798632393163,
+      "tag": "0006_server_logs",
+      "breakpoints": true
     }
   ]
 }

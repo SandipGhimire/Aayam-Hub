@@ -1,15 +1,38 @@
 import { randomUUID } from "node:crypto";
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, gte, isNull, lt } from "drizzle-orm";
 import { db } from "../config/db.ts";
-import { vpsDowntimeEvents, vpsServers } from "../db/schema.ts";
-import type { CreateServerInput, PowerAction, UpdateServerInput } from "../schemas/server.schema.ts";
+import { vpsDowntimeEvents, vpsMetricLogs, vpsServers } from "../db/schema.ts";
+import type {
+    CreateServerInput,
+    DiscoverServersInput,
+    ImportServersInput,
+    LogRange,
+    PowerAction,
+    UpdateServerInput,
+} from "../schemas/server.schema.ts";
 import { HttpError } from "../utils/httpError.ts";
 import { logger } from "../utils/logger.ts";
 import { decryptSecret, encryptSecret } from "./crypto.service.ts";
-import { fetchVirtfusionServer, sendVirtfusionPower } from "./virtfusion.service.ts";
+import {
+    fetchVirtfusionServer,
+    fetchVirtfusionServers,
+    renameVirtfusionServer,
+    sendVirtfusionPower,
+    type ServerDetails,
+    type VirtfusionSnapshot,
+} from "./virtfusion.service.ts";
+
+export const LOG_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
+
+const RANGE_MS: Record<LogRange, number> = {
+    "24h": 24 * 60 * 60 * 1000,
+    "7d": 7 * 24 * 60 * 60 * 1000,
+    "30d": 30 * 24 * 60 * 60 * 1000,
+};
 
 type ServerRow = typeof vpsServers.$inferSelect;
 type EventRow = typeof vpsDowntimeEvents.$inferSelect;
+type MetricLogRow = typeof vpsMetricLogs.$inferSelect;
 
 export interface PublicServer {
     id: string;
@@ -22,6 +45,7 @@ export interface PublicServer {
     hostname: string;
     primaryIp: string;
     suspended: boolean;
+    details: ServerDetails;
     lastError: string;
     lastCheckedAt: number | null;
     lastDownAt: number | null;
@@ -34,9 +58,37 @@ export interface DowntimeAlert extends EventRow {
     panelUrl: string;
 }
 
+export interface ServerLogSummary {
+    range: LogRange;
+    totalChecks: number;
+    downChecks: number;
+    uptimePct: number | null;
+    avgLatencyMs: number | null;
+    minLatencyMs: number | null;
+    maxLatencyMs: number | null;
+    avgCpuPct: number | null;
+    avgMemoryUsedMb: number | null;
+}
+
+export interface DiscoveredServer extends VirtfusionSnapshot {
+    alreadyImported: boolean;
+}
+
+function parseDetails(raw: string): ServerDetails {
+    try {
+        const parsed = JSON.parse(raw) as unknown;
+        return parsed && typeof parsed === "object" ? (parsed as ServerDetails) : {};
+    } catch {
+        return {};
+    }
+}
+
 function toPublic(row: ServerRow): PublicServer {
-    const { tokenEnc: _ignored, userId: _owner, ...rest } = row;
-    return rest;
+    const { tokenEnc: _ignored, userId: _owner, detailsJson, ...rest } = row;
+    return {
+        ...rest,
+        details: parseDetails(detailsJson),
+    };
 }
 
 function requireRow(userId: string, id: string): ServerRow {
@@ -80,6 +132,81 @@ function recordTransition(row: ServerRow, nextStatus: "online" | "offline", reas
     }
 }
 
+function downsampleLogs(rows: MetricLogRow[], maxPoints = 360): MetricLogRow[] {
+    if (rows.length <= maxPoints) return rows;
+    const step = rows.length / maxPoints;
+    const sampled: MetricLogRow[] = [];
+    for (let i = 0; i < maxPoints - 1; i += 1) {
+        sampled.push(rows[Math.floor(i * step)]);
+    }
+    sampled.push(rows[rows.length - 1]);
+    return sampled;
+}
+
+function summarizeLogs(rows: MetricLogRow[], range: LogRange): ServerLogSummary {
+    const totalChecks = rows.length;
+    if (totalChecks === 0) {
+        return {
+            range,
+            totalChecks: 0,
+            downChecks: 0,
+            uptimePct: null,
+            avgLatencyMs: null,
+            minLatencyMs: null,
+            maxLatencyMs: null,
+            avgCpuPct: null,
+            avgMemoryUsedMb: null,
+        };
+    }
+
+    let downChecks = 0;
+    let latencySum = 0;
+    let latencyCount = 0;
+    let minLatency: number | null = null;
+    let maxLatency: number | null = null;
+    let cpuSum = 0;
+    let cpuCount = 0;
+    let memSum = 0;
+    let memCount = 0;
+
+    for (const row of rows) {
+        if (row.status === "offline") downChecks += 1;
+        if (row.latencyMs !== null) {
+            latencySum += row.latencyMs;
+            latencyCount += 1;
+            minLatency = minLatency === null ? row.latencyMs : Math.min(minLatency, row.latencyMs);
+            maxLatency = maxLatency === null ? row.latencyMs : Math.max(maxLatency, row.latencyMs);
+        }
+        if (row.cpuPct !== null) {
+            cpuSum += row.cpuPct;
+            cpuCount += 1;
+        }
+        if (row.memoryUsedMb !== null) {
+            memSum += row.memoryUsedMb;
+            memCount += 1;
+        }
+    }
+
+    const uptimePct = Math.round(((totalChecks - downChecks) / totalChecks) * 10000) / 100;
+    return {
+        range,
+        totalChecks,
+        downChecks,
+        uptimePct,
+        avgLatencyMs: latencyCount > 0 ? Math.round(latencySum / latencyCount) : null,
+        minLatencyMs: minLatency,
+        maxLatencyMs: maxLatency,
+        avgCpuPct: cpuCount > 0 ? Math.round((cpuSum / cpuCount) * 10) / 10 : null,
+        avgMemoryUsedMb: memCount > 0 ? Math.round(memSum / memCount) : null,
+    };
+}
+
+export function pruneOldServerLogs(now = Date.now()): number {
+    const cutoff = now - LOG_RETENTION_MS;
+    const result = db.delete(vpsMetricLogs).where(lt(vpsMetricLogs.checkedAt, cutoff)).run();
+    return result.changes;
+}
+
 export function listServers(userId: string): { servers: PublicServer[]; alerts: DowntimeAlert[] } {
     const rows = db
         .select()
@@ -109,7 +236,47 @@ export function listServers(userId: string): { servers: PublicServer[]; alerts: 
     return { servers: rows.map(toPublic), alerts };
 }
 
-export function getServer(userId: string, id: string): { server: PublicServer; events: EventRow[] } {
+export function getServerLogs(
+    userId: string,
+    id: string,
+    range: LogRange = "7d"
+): { logs: MetricLogRow[]; recentLogs: MetricLogRow[]; summary: ServerLogSummary } {
+    const row = requireRow(userId, id);
+    const since = Date.now() - RANGE_MS[range];
+
+    const allInRange = db
+        .select()
+        .from(vpsMetricLogs)
+        .where(and(eq(vpsMetricLogs.serverId, row.id), eq(vpsMetricLogs.userId, userId), gte(vpsMetricLogs.checkedAt, since)))
+        .orderBy(asc(vpsMetricLogs.checkedAt))
+        .all();
+
+    const recentLogs = db
+        .select()
+        .from(vpsMetricLogs)
+        .where(and(eq(vpsMetricLogs.serverId, row.id), eq(vpsMetricLogs.userId, userId)))
+        .orderBy(desc(vpsMetricLogs.checkedAt))
+        .limit(50)
+        .all();
+
+    return {
+        logs: downsampleLogs(allInRange),
+        recentLogs,
+        summary: summarizeLogs(allInRange, range),
+    };
+}
+
+export function getServer(
+    userId: string,
+    id: string,
+    range: LogRange = "7d"
+): {
+    server: PublicServer;
+    events: EventRow[];
+    logs: MetricLogRow[];
+    recentLogs: MetricLogRow[];
+    summary: ServerLogSummary;
+} {
     const row = requireRow(userId, id);
     const events = db
         .select()
@@ -118,7 +285,8 @@ export function getServer(userId: string, id: string): { server: PublicServer; e
         .orderBy(desc(vpsDowntimeEvents.startedAt))
         .limit(50)
         .all();
-    return { server: toPublic(row), events };
+    const { logs, recentLogs, summary } = getServerLogs(userId, id, range);
+    return { server: toPublic(row), events, logs, recentLogs, summary };
 }
 
 export async function refreshServer(userId: string, id: string): Promise<PublicServer> {
@@ -144,6 +312,7 @@ export async function refreshServer(userId: string, id: string): Promise<PublicS
                 primaryIp: snapshot.primaryIp,
                 suspended: snapshot.suspended,
                 powerState: snapshot.powerState,
+                detailsJson: JSON.stringify(snapshot.details),
                 lastStatus: nextStatus,
                 lastError: reason,
                 lastCheckedAt: now,
@@ -151,6 +320,23 @@ export async function refreshServer(userId: string, id: string): Promise<PublicS
                 updatedAt: now,
             })
             .where(eq(vpsServers.id, row.id))
+            .run();
+
+        db.insert(vpsMetricLogs)
+            .values({
+                id: randomUUID(),
+                serverId: row.id,
+                userId: row.userId,
+                status: nextStatus,
+                powerState: snapshot.powerState,
+                latencyMs: snapshot.metrics.latencyMs,
+                cpuPct: snapshot.metrics.cpuPct,
+                memoryUsedMb: snapshot.metrics.memoryUsedMb,
+                diskUsedGb: snapshot.metrics.diskUsedGb,
+                bandwidthUsedGb: snapshot.metrics.bandwidthUsedGb,
+                error: reason,
+                checkedAt: now,
+            })
             .run();
     } catch (error) {
         const reason = error instanceof Error ? error.message : "Could not reach VirtFusion.";
@@ -166,9 +352,90 @@ export async function refreshServer(userId: string, id: string): Promise<PublicS
             })
             .where(eq(vpsServers.id, row.id))
             .run();
+
+        db.insert(vpsMetricLogs)
+            .values({
+                id: randomUUID(),
+                serverId: row.id,
+                userId: row.userId,
+                status: "offline",
+                powerState: "unknown",
+                latencyMs: null,
+                cpuPct: null,
+                memoryUsedMb: null,
+                diskUsedGb: null,
+                bandwidthUsedGb: null,
+                error: reason,
+                checkedAt: now,
+            })
+            .run();
     }
 
     return toPublic(requireRow(userId, id));
+}
+
+export async function discoverServers(
+    userId: string,
+    input: DiscoverServersInput
+): Promise<{ servers: DiscoveredServer[] }> {
+    const discovered = await fetchVirtfusionServers(input.panelUrl, input.apiToken);
+    const existing = db
+        .select({ panelUrl: vpsServers.panelUrl, serverId: vpsServers.serverId })
+        .from(vpsServers)
+        .where(eq(vpsServers.userId, userId))
+        .all();
+
+    const normalizedPanel = input.panelUrl.toLowerCase();
+    const existingIds = new Set(
+        existing
+            .filter((row) => row.panelUrl.toLowerCase() === normalizedPanel)
+            .map((row) => row.serverId)
+    );
+
+    return {
+        servers: discovered.map((item) => ({
+            ...item,
+            alreadyImported: existingIds.has(item.serverId),
+        })),
+    };
+}
+
+export async function importServers(
+    userId: string,
+    input: ImportServersInput
+): Promise<{ imported: PublicServer[]; skipped: number }> {
+    const existing = db
+        .select({ panelUrl: vpsServers.panelUrl, serverId: vpsServers.serverId })
+        .from(vpsServers)
+        .where(eq(vpsServers.userId, userId))
+        .all();
+
+    const normalizedPanel = input.panelUrl.toLowerCase();
+    const existingIds = new Set(
+        existing
+            .filter((row) => row.panelUrl.toLowerCase() === normalizedPanel)
+            .map((row) => row.serverId)
+    );
+
+    const imported: PublicServer[] = [];
+    let skipped = 0;
+
+    for (const item of input.servers) {
+        if (existingIds.has(item.serverId)) {
+            skipped += 1;
+            continue;
+        }
+        existingIds.add(item.serverId);
+        const created = await createServer(userId, {
+            label: item.label ?? "",
+            panelUrl: input.panelUrl,
+            serverId: item.serverId,
+            apiToken: input.apiToken,
+        });
+        imported.push(created);
+    }
+
+    return { imported, skipped };
 }
 
 export async function createServer(userId: string, input: CreateServerInput): Promise<PublicServer> {
@@ -191,6 +458,7 @@ export async function createServer(userId: string, input: CreateServerInput): Pr
             hostname: "",
             primaryIp: "",
             suspended: false,
+            detailsJson: "{}",
             lastError: "",
             lastCheckedAt: null,
             lastDownAt: null,
@@ -221,6 +489,19 @@ export async function updateServer(userId: string, id: string, input: UpdateServ
         })
         .where(eq(vpsServers.id, id))
         .run();
+
+    if (input.label !== undefined && input.label.trim() && input.label !== row.label) {
+        try {
+            const activePanel = input.panelUrl ?? row.panelUrl;
+            const activeServerId = input.serverId ?? row.serverId;
+            const activeToken = input.apiToken ?? decryptSecret(row.tokenEnc, row.userId, row.id);
+            await renameVirtfusionServer(activePanel, activeServerId, activeToken, input.label.trim());
+        } catch (error) {
+            logger.warn(
+                `Remote VirtFusion rename failed for server ${row.id}: ${error instanceof Error ? error.message : String(error)}`
+            );
+        }
+    }
 
     if (shouldRefresh) return refreshServer(userId, id);
     return toPublic(requireRow(userId, id));

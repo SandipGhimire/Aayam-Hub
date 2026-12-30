@@ -4,14 +4,22 @@ import { onMounted, ref, shallowRef } from "vue";
 import { RouterLink } from "vue-router";
 
 import ServerForm from "@/components/Servers/ServerForm.vue";
+import ServerImportModal from "@/components/Servers/ServerImportModal.vue";
+import ServerOfflineState from "@/components/Servers/ServerOfflineState.vue";
+import { useOnlineStatus } from "@/composables/useOnlineStatus";
 import type { VpsServer } from "@/core/types/servers/server.type";
 import { errorMessage } from "@/core/utils/error.util";
+import { useRefresh } from "@/stores/App/refresh.store";
 import { useToastStore } from "@/stores/App/toast.store";
 import { useServersStore } from "@/stores/Servers/servers.store";
 
 const store = useServersStore();
 const toast = useToastStore();
+const { isOnline } = useOnlineStatus(() => void store.load());
 
+useRefresh(() => store.load());
+
+const isImportOpen = ref(false);
 const isFormOpen = ref(false);
 const editing = shallowRef<VpsServer | null>(null);
 const refreshingId = ref<string | null>(null);
@@ -20,7 +28,11 @@ onMounted(() => {
   void store.load();
 });
 
-function openAdd(): void {
+function openImport(): void {
+  isImportOpen.value = true;
+}
+
+function openManual(): void {
   editing.value = null;
   isFormOpen.value = true;
 }
@@ -56,20 +68,30 @@ function formatTime(ms: number | null): string {
   if (!ms) return "Never";
   return new Date(ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 }
+
+function formatSpecs(server: VpsServer): string {
+  const d = server.details;
+  if (!d) return "";
+  const parts: string[] = [];
+  if (d.cpuCores) parts.push(`${d.cpuCores} vCPU`);
+  if (d.memoryMb) parts.push(d.memoryMb >= 1024 ? `${Math.round(d.memoryMb / 1024)} GB RAM` : `${d.memoryMb} MB`);
+  if (d.diskGb) parts.push(`${d.diskGb} GB`);
+  return parts.join(" · ");
+}
 </script>
 
 <template>
   <div class="space-y-4">
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <p class="text-sm text-ash">Checked every 5 minutes across your VirtFusion panels.</p>
+      <p class="text-sm text-ash">Checked every 5 minutes across your VirtFusion panels (30-day log retention).</p>
       <div class="flex items-center gap-2">
         <AppButton variant="secondary" :disabled="store.isLoading" @click="store.load()">
           <RefreshCw :size="16" :class="{ 'animate-spin': store.isLoading }" />
           Refresh
         </AppButton>
-        <AppButton @click="openAdd">
+        <AppButton @click="openImport">
           <Plus :size="18" />
-          Add VPS
+          Import VPS
         </AppButton>
       </div>
     </div>
@@ -102,20 +124,23 @@ function formatTime(ms: number | null): string {
       </div>
     </div>
 
-    <p v-if="store.loadError" class="rounded-xl border border-danger/40 bg-danger/10 p-3 text-sm text-danger">
-      {{ store.loadError }}
-    </p>
+    <ServerOfflineState v-if="!isOnline || store.isOfflineError" :is-retrying="store.isLoading" @retry="store.load()" />
 
-    <EmptyState
-      v-if="!store.isLoading && store.servers.length === 0"
-      :icon="Server"
-      title="No VPS servers yet"
-      text="Add a VirtFusion panel URL, server ID, and API token to monitor uptime and control power."
-    >
-      <AppButton @click="openAdd">Add VPS</AppButton>
-    </EmptyState>
+    <template v-else>
+      <p v-if="store.loadError" class="rounded-xl border border-danger/40 bg-danger/10 p-3 text-sm text-danger">
+        {{ store.loadError }}
+      </p>
 
-    <div v-else class="grid grid-cols-1 gap-3 md:grid-cols-2">
+      <EmptyState
+        v-if="!store.isLoading && store.servers.length === 0"
+        :icon="Server"
+        title="No VPS servers yet"
+        text="Connect a VirtFusion panel URL and API token to discover and import your servers."
+      >
+        <AppButton @click="openImport">Connect VirtFusion Panel</AppButton>
+      </EmptyState>
+
+      <div v-else class="grid grid-cols-1 gap-3 md:grid-cols-2">
       <RouterLink
         v-for="server in store.servers"
         :key="server.id"
@@ -138,6 +163,7 @@ function formatTime(ms: number | null): string {
           </div>
           <p class="truncate text-xs text-ash">
             {{ hostOf(server.panelUrl) }} · ID {{ server.serverId }}
+            <template v-if="formatSpecs(server)"> · {{ formatSpecs(server) }}</template>
           </p>
           <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ash">
             <span v-if="server.primaryIp" class="font-mono text-paper">{{ server.primaryIp }}</span>
@@ -158,7 +184,9 @@ function formatTime(ms: number | null): string {
         </button>
       </RouterLink>
     </div>
+    </template>
 
+    <ServerImportModal v-model="isImportOpen" @manual="openManual" />
     <ServerForm v-model="isFormOpen" :server="editing" />
   </div>
 </template>

@@ -1,4 +1,4 @@
-import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { index, integer, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 /** Milliseconds since the epoch. */
 const createdAt = () =>
@@ -224,6 +224,7 @@ export const vpsServers = sqliteTable(
         hostname: text("hostname").notNull().default(""),
         primaryIp: text("primary_ip").notNull().default(""),
         suspended: integer("suspended", { mode: "boolean" }).notNull().default(false),
+        detailsJson: text("details_json").notNull().default("{}"),
         lastError: text("last_error").notNull().default(""),
         lastCheckedAt: integer("last_checked_at"),
         lastDownAt: integer("last_down_at"),
@@ -254,6 +255,33 @@ export const vpsDowntimeEvents = sqliteTable(
     (table) => [
         index("vps_downtime_server_idx").on(table.serverId, table.startedAt),
         index("vps_downtime_user_ack_idx").on(table.userId, table.acknowledged),
+    ]
+);
+
+/** 5-minute check snapshots and resource metrics, retained for 30 days. */
+export const vpsMetricLogs = sqliteTable(
+    "vps_metric_logs",
+    {
+        id: text("id").primaryKey(),
+        serverId: text("server_id")
+            .notNull()
+            .references(() => vpsServers.id, { onDelete: "cascade" }),
+        userId: text("user_id")
+            .notNull()
+            .references(() => users.id, { onDelete: "cascade" }),
+        status: text("status", { enum: ["online", "offline", "unknown"] }).notNull(),
+        powerState: text("power_state").notNull(),
+        latencyMs: integer("latency_ms"),
+        cpuPct: real("cpu_pct"),
+        memoryUsedMb: real("memory_used_mb"),
+        diskUsedGb: real("disk_used_gb"),
+        bandwidthUsedGb: real("bandwidth_used_gb"),
+        error: text("error").notNull().default(""),
+        checkedAt: integer("checked_at").notNull(),
+    },
+    (table) => [
+        index("vps_metric_logs_server_time_idx").on(table.serverId, table.checkedAt),
+        index("vps_metric_logs_checked_at_idx").on(table.checkedAt),
     ]
 );
 

@@ -23,7 +23,10 @@ export const money = {
 
 export const servers = {
   all: "/servers",
+  discover: "/servers/discover",
+  import: "/servers/import",
   item: (id: string) => `/servers/${id}`,
+  logs: (id: string) => `/servers/${id}/logs`,
   refresh: (id: string) => `/servers/${id}/refresh`,
   power: (id: string) => `/servers/${id}/power`,
   ackAlert: (alertId: string) => `/servers/alerts/${alertId}/ack`,

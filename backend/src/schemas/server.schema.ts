@@ -32,6 +32,34 @@ export const powerActionSchema = z.object({
     action: z.enum(["boot", "shutdown", "restart", "poweroff"]),
 });
 
+export const discoverServersSchema = z.object({
+    panelUrl: panelUrlSchema,
+    apiToken: z.string().trim().min(8, "API token is too short.").max(4096),
+});
+
+export const importServersSchema = z.object({
+    panelUrl: panelUrlSchema,
+    apiToken: z.string().trim().min(8, "API token is too short.").max(4096),
+    servers: z
+        .array(
+            z.object({
+                serverId: serverIdSchema,
+                label: z.string().trim().max(80).optional().default(""),
+            })
+        )
+        .min(1, "Select at least one server to import.")
+        .max(100),
+});
+
+export type LogRange = "24h" | "7d" | "30d";
+
+export function parseLogRange(value: unknown): LogRange {
+    if (value === "24h" || value === "7d" || value === "30d") return value;
+    return "7d";
+}
+
 export type CreateServerInput = z.infer<typeof createServerSchema>;
 export type UpdateServerInput = z.infer<typeof updateServerSchema>;
 export type PowerAction = z.infer<typeof powerActionSchema>["action"];
+export type DiscoverServersInput = z.infer<typeof discoverServersSchema>;
+export type ImportServersInput = z.infer<typeof importServersSchema>;
