@@ -5,3 +5,20 @@ packages:
 # esbuild works without its install script, so the script is not run.
 allowBuilds:
   esbuild: false
+
+minimumReleaseAgeExclude:
+  - '@wefterjs/background@1.0.0'
+  - '@wefterjs/notifications@1.0.0'
+  - '@wefterjs/push-notification@1.0.0'
+  - '@wefterjs/core@1.1.0'
+  - '@wefterjs/cli@1.1.0'
+  - '@wefterjs/app@1.1.0'
+  - '@wefterjs/biometric@1.1.0'
+  - '@wefterjs/clipboard@1.1.0'
+  - '@wefterjs/dialog@1.1.0'
+  - '@wefterjs/haptics@1.1.0'
+  - '@wefterjs/network@1.1.0'
+  - '@wefterjs/scanner@1.1.0'
+  - '@wefterjs/secure-storage@1.1.0'
+  - '@wefterjs/share@1.1.0'
+  - '@wefterjs/storage@1.1.0'

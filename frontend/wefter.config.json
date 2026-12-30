@@ -1,11 +1,14 @@
 {
   "plugins": [
     "@wefterjs/app",
+    "@wefterjs/background",
     "@wefterjs/biometric",
     "@wefterjs/clipboard",
     "@wefterjs/dialog",
     "@wefterjs/haptics",
     "@wefterjs/network",
+    "@wefterjs/notifications",
+    "@wefterjs/push-notification",
     "@wefterjs/scanner",
     "@wefterjs/secure-storage",
     "@wefterjs/share",
@@ -38,5 +41,10 @@
   },
   "permissions": {
     "camera": "Aayam Hub uses the camera to scan 2FA QR codes."
+  },
+  "nativeFiles": {
+    "android": [
+      "secret/google-services.json"
+    ]
   }
 }

@@ -1,0 +1,59 @@
+{
+  "plugins": {
+    "app": [],
+    "background": [
+      "Android app hook: onApplicationCreate",
+      "Android permission: android.permission.ACCESS_NETWORK_STATE",
+      "Android permission: android.permission.INTERNET",
+      "Android permission: android.permission.RECEIVE_BOOT_COMPLETED",
+      "Android receiver: .BackgroundBootReceiver (exported)",
+      "iOS app hook: appDidFinishLaunching",
+      "iOS app hook: handleEventsForBackgroundURLSession",
+      "iOS app hook: performBackgroundTask",
+      "iOS background mode: fetch",
+      "iOS background mode: processing",
+      "iOS background task: dev.wefter.background.processing",
+      "iOS background task: dev.wefter.background.refresh"
+    ],
+    "biometric": [
+      "Android permission: android.permission.USE_BIOMETRIC",
+      "iOS permission: NSFaceIDUsageDescription"
+    ],
+    "clipboard": [],
+    "dialog": [],
+    "haptics": [
+      "Android permission: android.permission.VIBRATE"
+    ],
+    "network": [
+      "Android permission: android.permission.ACCESS_NETWORK_STATE"
+    ],
+    "notifications": [
+      "Android app hook: onApplicationCreate",
+      "Android permission: android.permission.POST_NOTIFICATIONS",
+      "Android permission: android.permission.RECEIVE_BOOT_COMPLETED",
+      "Android receiver: .NotificationsReceiver",
+      "iOS app hook: appDidFinishLaunching",
+      "iOS app hook: didReceiveNotificationResponse",
+      "iOS app hook: performBackgroundTask",
+      "iOS background mode: processing",
+      "iOS background task: dev.wefter.notifications.refill"
+    ],
+    "push-notification": [
+      "Android permission: android.permission.INTERNET",
+      "Android service: .PushNotificationService",
+      "Gradle plugin: com.google.gms.google-services",
+      "iOS app hook: appDidFinishLaunching",
+      "iOS app hook: didReceiveRemoteNotification",
+      "iOS background mode: remote-notification",
+      "iOS entitlement: aps-environment"
+    ],
+    "scanner": [
+      "Android permission: android.permission.CAMERA",
+      "Android permission: android.permission.VIBRATE",
+      "iOS permission: NSCameraUsageDescription"
+    ],
+    "secure-storage": [],
+    "share": [],
+    "storage": []
+  }
+}

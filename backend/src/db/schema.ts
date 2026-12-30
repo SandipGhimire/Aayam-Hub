@@ -203,3 +203,19 @@ export const moneyTransactions = sqliteTable(
         index("money_transactions_subscription_idx").on(table.subscriptionId),
     ]
 );
+
+/** Registered push notification tokens (FCM / APNs) per user device. */
+export const deviceTokens = sqliteTable(
+    "device_tokens",
+    {
+        id: text("id").primaryKey(),
+        userId: text("user_id")
+            .notNull()
+            .references(() => users.id, { onDelete: "cascade" }),
+        provider: text("provider", { enum: ["fcm", "apns"] }).notNull(),
+        token: text("token").notNull().unique(),
+        createdAt: createdAt(),
+        updatedAt: integer("updated_at").notNull(),
+    },
+    (table) => [index("device_tokens_user_idx").on(table.userId)]
+);

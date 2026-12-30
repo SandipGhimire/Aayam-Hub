@@ -21,4 +21,9 @@ export const money = {
   item: (kind: MoneyKind, id: string) => `/money/${kind}/${id}`,
 };
 
+export const notifications = {
+  token: "/notifications/token",
+  test: "/notifications/test",
+};
+
 export const health = "/health";

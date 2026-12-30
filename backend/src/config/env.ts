@@ -20,6 +20,7 @@ const envSchema = z.object({
         ),
     LOG_LEVEL: z.enum(["silent", "error", "warn", "info"]).default("info"),
     TRUST_PROXY: z.coerce.number().int().min(0).default(0),
+    FIREBASE_SERVICE_ACCOUNT_PATH: z.string().default("./secret/google-service-secret.json"),
 });
 
 const result = envSchema.safeParse(process.env);

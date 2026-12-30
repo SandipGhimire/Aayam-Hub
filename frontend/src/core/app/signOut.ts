@@ -1,3 +1,4 @@
+import { unregisterNotifications } from "@/core/native/notifications";
 import { useConfirmStore } from "@/stores/App/confirm.store";
 import { useAuthStore } from "@/stores/Auth/auth.store";
 import { useAuthenticatorStore } from "@/stores/Authenticator/authenticator.store";
@@ -22,5 +23,8 @@ export async function signOut(): Promise<void> {
       text: `${count === 1 ? "1 change has" : `${count} changes have`} not reached the server yet. Signing out deletes ${count === 1 ? "it" : "them"}, including anything you just added.`,
       action: "Sign out",
     }));
-  if (canLeave) await useAuthStore().logout();
+  if (canLeave) {
+    await unregisterNotifications();
+    await useAuthStore().logout();
+  }
 }
