@@ -21,4 +21,12 @@ export const money = {
   item: (kind: MoneyKind, id: string) => `/money/${kind}/${id}`,
 };
 
+export const servers = {
+  all: "/servers",
+  item: (id: string) => `/servers/${id}`,
+  refresh: (id: string) => `/servers/${id}/refresh`,
+  power: (id: string) => `/servers/${id}/power`,
+  ackAlert: (alertId: string) => `/servers/alerts/${alertId}/ack`,
+};
+
 export const health = "/health";

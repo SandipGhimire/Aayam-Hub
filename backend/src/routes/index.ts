@@ -2,6 +2,7 @@ import { Router } from "express";
 import { authRoutes } from "./auth.routes.ts";
 import { authenticatorRoutes } from "./authenticator.routes.ts";
 import { moneyRoutes } from "./money.routes.ts";
+import { serverRoutes } from "./servers.routes.ts";
 
 export function apiRoutes(): Router {
     const router = Router();
@@ -18,6 +19,7 @@ export function apiRoutes(): Router {
     router.use("/auth", authRoutes());
     router.use("/authenticator", authenticatorRoutes());
     router.use("/money", moneyRoutes());
+    router.use("/servers", serverRoutes());
 
     return router;
 }

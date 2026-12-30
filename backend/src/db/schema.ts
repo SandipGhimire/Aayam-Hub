@@ -203,3 +203,56 @@ export const moneyTransactions = sqliteTable(
         index("money_transactions_subscription_idx").on(table.subscriptionId),
     ]
 );
+
+/** Tracked VirtFusion VPS instances. API tokens are encrypted at rest via crypto.service.ts. */
+export const vpsServers = sqliteTable(
+    "vps_servers",
+    {
+        id: text("id").primaryKey(),
+        userId: text("user_id")
+            .notNull()
+            .references(() => users.id, { onDelete: "cascade" }),
+        label: text("label").notNull(),
+        panelUrl: text("panel_url").notNull(),
+        serverId: text("server_id").notNull(),
+        tokenEnc: text("token_enc").notNull(),
+        tokenHint: text("token_hint").notNull(),
+        lastStatus: text("last_status", { enum: ["online", "offline", "unknown"] })
+            .notNull()
+            .default("unknown"),
+        powerState: text("power_state").notNull().default("unknown"),
+        hostname: text("hostname").notNull().default(""),
+        primaryIp: text("primary_ip").notNull().default(""),
+        suspended: integer("suspended", { mode: "boolean" }).notNull().default(false),
+        lastError: text("last_error").notNull().default(""),
+        lastCheckedAt: integer("last_checked_at"),
+        lastDownAt: integer("last_down_at"),
+        createdAt: createdAt(),
+        updatedAt: integer("updated_at").notNull(),
+    },
+    (table) => [index("vps_servers_user_idx").on(table.userId)]
+);
+
+/** Downtime incidents recorded by the 5-minute status checker. */
+export const vpsDowntimeEvents = sqliteTable(
+    "vps_downtime_events",
+    {
+        id: text("id").primaryKey(),
+        serverId: text("server_id")
+            .notNull()
+            .references(() => vpsServers.id, { onDelete: "cascade" }),
+        userId: text("user_id")
+            .notNull()
+            .references(() => users.id, { onDelete: "cascade" }),
+        status: text("status", { enum: ["down", "recovered"] }).notNull(),
+        reason: text("reason").notNull(),
+        startedAt: integer("started_at").notNull(),
+        endedAt: integer("ended_at"),
+        acknowledged: integer("acknowledged", { mode: "boolean" }).notNull().default(false),
+        createdAt: createdAt(),
+    },
+    (table) => [
+        index("vps_downtime_server_idx").on(table.serverId, table.startedAt),
+        index("vps_downtime_user_ack_idx").on(table.userId, table.acknowledged),
+    ]
+);

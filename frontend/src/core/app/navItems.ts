@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   ReceiptText,
   Repeat,
+  Server,
   Users,
   Layers,
   Settings,
@@ -33,6 +34,7 @@ export interface NavSection {
 const home: NavItem = { name: "home", label: "Home", icon: House };
 const codes: NavItem = { name: "authenticator", label: "Codes", icon: KeyRound };
 const money: NavItem = { name: "money", label: "Money", icon: Wallet };
+const servers: NavItem = { name: "servers", label: "Servers", icon: Server };
 
 /** Also the tabs at the top of the Money pages on phones. */
 export const moneyPages: NavItem[] = [
@@ -47,7 +49,7 @@ export const moneyPages: NavItem[] = [
 const settings: NavItem = { name: "settings", label: "Settings", icon: Settings };
 const about: NavItem = { name: "about", label: "About", icon: Info };
 
-export const bottomBarItems: NavItem[] = [home, codes, money, settings, about];
+export const bottomBarItems: NavItem[] = [home, codes, money, servers, settings];
 
 export const sidebarSections: NavSection[] = [
   { items: [home], isInBottomBar: true },
@@ -62,6 +64,10 @@ export const sidebarSections: NavSection[] = [
   {
     title: "Money",
     items: moneyPages,
+  },
+  {
+    title: "Infrastructure",
+    items: [servers],
   },
   { title: "App", items: [settings, about], isInBottomBar: true },
 ];

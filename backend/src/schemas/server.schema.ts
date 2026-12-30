@@ -1,0 +1,37 @@
+import { z } from "zod";
+
+const panelUrlSchema = z
+    .string()
+    .trim()
+    .url("Enter a valid VirtFusion panel URL.")
+    .refine((value) => /^https?:\/\//i.test(value), "Panel URL must start with http:// or https://.")
+    .transform((value) => value.replace(/\/+$/, ""));
+
+const serverIdSchema = z
+    .union([z.string(), z.number().int().positive()])
+    .transform((value) => String(value).trim())
+    .refine((value) => value.length > 0 && value.length <= 64, "Enter a valid VirtFusion server ID.");
+
+export const createServerSchema = z.object({
+    label: z.string().trim().max(80).optional().default(""),
+    panelUrl: panelUrlSchema,
+    serverId: serverIdSchema,
+    apiToken: z.string().trim().min(8, "API token is too short.").max(4096),
+});
+
+export const updateServerSchema = z
+    .object({
+        label: z.string().trim().max(80).optional(),
+        panelUrl: panelUrlSchema.optional(),
+        serverId: serverIdSchema.optional(),
+        apiToken: z.string().trim().min(8, "API token is too short.").max(4096).optional(),
+    })
+    .refine((value) => Object.keys(value).length > 0, "Nothing to update.");
+
+export const powerActionSchema = z.object({
+    action: z.enum(["boot", "shutdown", "restart", "poweroff"]),
+});
+
+export type CreateServerInput = z.infer<typeof createServerSchema>;
+export type UpdateServerInput = z.infer<typeof updateServerSchema>;
+export type PowerAction = z.infer<typeof powerActionSchema>["action"];

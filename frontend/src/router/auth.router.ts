@@ -1,6 +1,7 @@
 import type { RouteRecordRaw } from "vue-router";
 import { authenticatorRoutes } from "./authenticator.router";
 import { moneyRoutes } from "./money.router";
+import { serversRoutes } from "./servers.router";
 
 /** Pages to try new components on. The built app does not have them. */
 const devRoutes: RouteRecordRaw[] = import.meta.env.DEV
@@ -23,6 +24,7 @@ export const authRoutes: RouteRecordRaw = {
     { path: "", name: "home", component: () => import("@/views/Home/Index.vue"), meta: { title: "Home" } },
     ...authenticatorRoutes,
     moneyRoutes,
+    ...serversRoutes,
     {
       path: "settings",
       name: "settings",
