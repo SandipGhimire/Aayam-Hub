@@ -217,7 +217,12 @@ function formatBytes(bytes?: number | null): string {
       </div>
     </div>
 
-    <ServerOfflineState v-if="!isOnline || isOfflineError" :is-retrying="isLoading" @retry="load()" />
+    <ServerOfflineState
+      v-if="!isOnline || isOfflineError"
+      :reason="!isOnline ? 'device' : 'server'"
+      :is-retrying="isLoading"
+      @retry="load()"
+    />
 
     <div v-else-if="isLoading && !server" class="rounded-xl border border-line bg-panel p-6 text-sm text-ash">
       Loading server...

@@ -370,7 +370,12 @@ function formatSpecs(server: VpsServer): string {
       </div>
     </div>
 
-    <ServerOfflineState v-if="!isOnline || store.isOfflineError" :is-retrying="store.isLoading" @retry="store.load()" />
+    <ServerOfflineState
+      v-if="!isOnline || store.isOfflineError"
+      :reason="!isOnline ? 'device' : 'server'"
+      :is-retrying="store.isLoading"
+      @retry="store.load()"
+    />
 
     <template v-else>
       <p v-if="store.loadError" class="rounded-xl border border-danger/40 bg-danger/10 p-3 text-sm text-danger">
