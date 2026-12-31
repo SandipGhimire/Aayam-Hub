@@ -104,6 +104,12 @@ function requireRow(userId: string, id: string): ServerRow {
     return row;
 }
 
+interface TransitionMeta {
+    hostname: string;
+    primaryIp: string;
+    powerState: string;
+}
+
 function formatDowntimeDuration(ms: number): string {
     const minutes = Math.max(1, Math.round(ms / 60_000));
     if (minutes < 60) return `${minutes}m`;
@@ -116,20 +122,39 @@ function notifyTransition(
     row: ServerRow,
     transition: "down" | "recovered",
     reason: string,
+    meta: TransitionMeta,
+    now: number,
     downtimeMs?: number
 ): void {
-    const name = row.label || row.hostname || row.serverId;
+    const name = row.label || meta.hostname || row.serverId;
+    const targetParts = [meta.hostname, meta.primaryIp].filter(Boolean);
+    const targetLine = targetParts.length > 0 ? targetParts.join(" · ") : `Server #${row.serverId}`;
+    const timeStr = new Date(now).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    const route = `/servers/${row.id}`;
+
     const payload =
         transition === "down"
             ? {
-                  title: `VPS Offline: ${name}`,
-                  body: reason || "Server is unreachable or powered off.",
-                  data: { route: `/servers/${row.id}`, serverId: row.id, status: "down" },
+                  title: `🔴 ${name} is Offline`,
+                  body: [
+                      targetLine,
+                      `${reason || "Server is unreachable"} · Power: ${meta.powerState}`,
+                      `Detected at ${timeStr} · Tap to open server controls`,
+                  ].join("\n"),
+                  data: { route, link: route, serverId: row.id, status: "down" },
+                  tag: `server-${row.id}`,
+                  color: "#e05d6f",
               }
             : {
-                  title: `VPS Recovered: ${name}`,
-                  body: downtimeMs ? `Back online after ${formatDowntimeDuration(downtimeMs)}.` : "Back online.",
-                  data: { route: `/servers/${row.id}`, serverId: row.id, status: "recovered" },
+                  title: `🟢 ${name} is Back Online`,
+                  body: [
+                      targetLine,
+                      `Power: ${meta.powerState}${downtimeMs ? ` · Downtime: ${formatDowntimeDuration(downtimeMs)}` : ""}`,
+                      `Recovered at ${timeStr} · Tap to view telemetry`,
+                  ].join("\n"),
+                  data: { route, link: route, serverId: row.id, status: "recovered" },
+                  tag: `server-${row.id}`,
+                  color: "#52d193",
               };
 
     void sendPushToUser(row.userId, payload).catch((error) => {
@@ -137,7 +162,13 @@ function notifyTransition(
     });
 }
 
-function recordTransition(row: ServerRow, nextStatus: "online" | "offline", reason: string, now: number): void {
+function recordTransition(
+    row: ServerRow,
+    nextStatus: "online" | "offline",
+    reason: string,
+    now: number,
+    meta: TransitionMeta
+): void {
     const openEvent = db
         .select()
         .from(vpsDowntimeEvents)
@@ -158,15 +189,15 @@ function recordTransition(row: ServerRow, nextStatus: "online" | "offline", reas
                 acknowledged: false,
             })
             .run();
-        logger.warn(`VPS offline: ${row.label || row.hostname || row.serverId} (${reason})`);
-        notifyTransition(row, "down", reason);
+        logger.warn(`VPS offline: ${row.label || meta.hostname || row.serverId} (${reason})`);
+        notifyTransition(row, "down", reason, meta, now);
     } else if (nextStatus === "online" && openEvent) {
         db.update(vpsDowntimeEvents)
             .set({ status: "recovered", endedAt: now })
             .where(eq(vpsDowntimeEvents.id, openEvent.id))
             .run();
-        logger.info(`VPS recovered: ${row.label || row.hostname || row.serverId}`);
-        notifyTransition(row, "recovered", "", now - openEvent.startedAt);
+        logger.info(`VPS recovered: ${row.label || meta.hostname || row.serverId}`);
+        notifyTransition(row, "recovered", "", meta, now, now - openEvent.startedAt);
     }
 }
 
@@ -342,7 +373,11 @@ export async function refreshServer(userId: string, id: string): Promise<PublicS
               : "";
 
         if (nextStatus !== "unknown") {
-            recordTransition(row, nextStatus, reason, now);
+            recordTransition(row, nextStatus, reason, now, {
+                hostname: snapshot.hostname || row.hostname,
+                primaryIp: snapshot.primaryIp || row.primaryIp,
+                powerState: snapshot.powerState,
+            });
         }
 
         db.update(vpsServers)
@@ -380,7 +415,11 @@ export async function refreshServer(userId: string, id: string): Promise<PublicS
             .run();
     } catch (error) {
         const reason = error instanceof Error ? error.message : "Could not reach VirtFusion.";
-        recordTransition(row, "offline", reason, now);
+        recordTransition(row, "offline", reason, now, {
+            hostname: row.hostname,
+            primaryIp: row.primaryIp,
+            powerState: "unknown",
+        });
 
         db.update(vpsServers)
             .set({

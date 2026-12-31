@@ -18,6 +18,8 @@ export interface PushPayload {
     title: string;
     body: string;
     data?: Record<string, string>;
+    tag?: string;
+    color?: string;
 }
 
 const backendRoot = fileURLToPath(new URL("../../", import.meta.url));
@@ -173,7 +175,11 @@ export async function sendPushToUser(userId: string, payload: PushPayload): Prom
                         data: payload.data ?? {},
                         android: {
                             priority: "HIGH",
-                            notification: { channel_id: "alerts" },
+                            notification: {
+                                channel_id: "alerts",
+                                ...(payload.tag ? { tag: payload.tag } : {}),
+                                ...(payload.color ? { color: payload.color } : {}),
+                            },
                         },
                     },
                 }),
