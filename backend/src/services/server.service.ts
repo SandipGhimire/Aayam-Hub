@@ -39,7 +39,6 @@ export interface PublicServer {
     label: string;
     panelUrl: string;
     serverId: string;
-    tokenHint: string;
     lastStatus: "online" | "offline" | "unknown";
     powerState: string;
     hostname: string;
@@ -84,7 +83,7 @@ function parseDetails(raw: string): ServerDetails {
 }
 
 function toPublic(row: ServerRow): PublicServer {
-    const { tokenEnc: _ignored, userId: _owner, detailsJson, ...rest } = row;
+    const { tokenEnc: _ignored, tokenHint: _hintIgnored, userId: _owner, detailsJson, ...rest } = row;
     return {
         ...rest,
         details: parseDetails(detailsJson),
@@ -296,14 +295,16 @@ export async function refreshServer(userId: string, id: string): Promise<PublicS
 
     try {
         const snapshot = await fetchVirtfusionServer(row.panelUrl, row.serverId, apiToken);
-        const nextStatus = snapshot.isOnline ? "online" : "offline";
+        const nextStatus = snapshot.status;
         const reason = snapshot.suspended
             ? "Server is suspended"
             : nextStatus === "offline"
               ? `Power state is ${snapshot.powerState}`
               : "";
 
-        recordTransition(row, nextStatus, reason, now);
+        if (nextStatus !== "unknown") {
+            recordTransition(row, nextStatus, reason, now);
+        }
 
         db.update(vpsServers)
             .set({

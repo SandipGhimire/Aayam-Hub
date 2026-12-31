@@ -14,11 +14,20 @@ export interface ServerDetails {
   hypervisor?: string;
   planName?: string;
   mac?: string;
+  gateway?: string;
+  netmask?: string;
   uefi?: boolean;
   rescue?: boolean;
   vncEnabled?: boolean;
+  isoMounted?: boolean;
   protected?: boolean;
+  migrating?: boolean;
+  deleting?: boolean;
+  backupCreating?: boolean;
   bootOrder?: string[];
+  monthlyPeriodStart?: string;
+  monthlyPeriodEnd?: string;
+  serverCreatedAt?: string;
   trafficRxBytes?: number | null;
   trafficTxBytes?: number | null;
   ipv4List?: string[];
@@ -38,7 +47,6 @@ export interface VpsServer {
   label: string;
   panelUrl: string;
   serverId: string;
-  tokenHint: string;
   lastStatus: ServerStatus;
   powerState: string;
   hostname: string;

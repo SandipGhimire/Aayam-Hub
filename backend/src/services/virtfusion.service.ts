@@ -13,11 +13,20 @@ export interface ServerDetails {
     hypervisor?: string;
     planName?: string;
     mac?: string;
+    gateway?: string;
+    netmask?: string;
     uefi?: boolean;
     rescue?: boolean;
     vncEnabled?: boolean;
+    isoMounted?: boolean;
     protected?: boolean;
+    migrating?: boolean;
+    deleting?: boolean;
+    backupCreating?: boolean;
     bootOrder?: string[];
+    monthlyPeriodStart?: string;
+    monthlyPeriodEnd?: string;
+    serverCreatedAt?: string;
     trafficRxBytes?: number | null;
     trafficTxBytes?: number | null;
     ipv4List?: string[];
@@ -39,11 +48,13 @@ export interface VirtfusionSnapshot {
     primaryIp: string;
     suspended: boolean;
     powerState: string;
+    status: "online" | "offline" | "unknown";
     isOnline: boolean;
     details: ServerDetails;
     metrics: ServerMetrics;
 }
 
+const ONLINE_STATES = new Set(["running", "online", "started", "active"]);
 const OFFLINE_STATES = new Set([
     "stopped",
     "shutoff",
@@ -119,8 +130,22 @@ function extractPowerState(data: Record<string, unknown>): { powerState: string;
     return { powerState: "unknown", isRunningFlag: null };
 }
 
+function resolveStatus(
+    suspended: boolean,
+    deleting: boolean,
+    powerState: string,
+    isRunningFlag: boolean | null
+): "online" | "offline" | "unknown" {
+    if (suspended || deleting) return "offline";
+    if (isRunningFlag === true || ONLINE_STATES.has(powerState)) return "online";
+    if (isRunningFlag === false || OFFLINE_STATES.has(powerState)) return "offline";
+    return "unknown";
+}
+
 function extractIpLists(data: Record<string, unknown>): {
     primaryIp: string;
+    gateway?: string;
+    netmask?: string;
     ipv4List: string[];
     ipv6List: string[];
     mac?: string;
@@ -132,14 +157,18 @@ function extractIpLists(data: Record<string, unknown>): {
 
     const ipv4List: string[] = [];
     const ipv6List: string[] = [];
+    let gateway: string | undefined;
+    let netmask: string | undefined;
 
-    const collectFromNet = (iface: Record<string, unknown> | null): void => {
+    const collectFromNet = (iface: Record<string, unknown> | null, isPrimary: boolean): void => {
         if (!iface) return;
         const v4 = Array.isArray(iface.ipv4) ? iface.ipv4 : [];
         for (const item of v4) {
             const rec = asRecord(item);
             const ip = asString(rec?.address) || asString(rec?.ip);
             if (ip && !ipv4List.includes(ip)) ipv4List.push(ip);
+            if (isPrimary && !gateway) gateway = asString(rec?.gateway) || undefined;
+            if (isPrimary && !netmask) netmask = asString(rec?.netmask) || undefined;
         }
         const v6 = Array.isArray(iface.ipv6) ? iface.ipv6 : [];
         for (const item of v6) {
@@ -157,10 +186,9 @@ function extractIpLists(data: Record<string, unknown>): {
         }
     };
 
-    collectFromNet(primaryNet);
-    collectFromNet(secondaryNet);
+    collectFromNet(primaryNet, true);
+    collectFromNet(secondaryNet, false);
 
-    // Fallback for flat ipv4/ipv6 arrays
     if (ipv4List.length === 0 && Array.isArray(data.ipv4)) {
         for (const item of data.ipv4) {
             const rec = asRecord(item);
@@ -173,7 +201,7 @@ function extractIpLists(data: Record<string, unknown>): {
     const mac = asString(primaryNet?.mac) || undefined;
     const bandwidthGb = parseUnitNumber(primaryNet?.limit);
 
-    return { primaryIp, ipv4List, ipv6List, mac, bandwidthGb };
+    return { primaryIp, gateway, netmask, ipv4List, ipv6List, mac, bandwidthGb };
 }
 
 function extractStorageGb(data: Record<string, unknown>): number | null {
@@ -202,6 +230,7 @@ function extractDetails(
     const stateNet = asRecord(stateObj?.network);
     const statePrimary = asRecord(stateNet?.primary);
     const traffic = asRecord(statePrimary?.traffic);
+    const period = asRecord(data.currentMonthlyPeriod);
 
     const bootOrder = Array.isArray(data.bootOrder)
         ? data.bootOrder.map((v) => asString(v)).filter(Boolean)
@@ -219,11 +248,20 @@ function extractDetails(
         hypervisor: asString(asRecord(data.hypervisor)?.type) || undefined,
         planName: asString(asRecord(data.package)?.name) || undefined,
         mac: netInfo.mac,
+        gateway: netInfo.gateway,
+        netmask: netInfo.netmask,
         uefi: typeof data.uefi === "boolean" ? data.uefi : undefined,
         rescue: typeof data.rescue === "boolean" ? data.rescue : undefined,
         vncEnabled: typeof data.vncEnabled === "boolean" ? data.vncEnabled : undefined,
+        isoMounted: typeof data.isoMounted === "boolean" ? data.isoMounted : undefined,
         protected: typeof data.protected === "boolean" ? data.protected : undefined,
+        migrating: typeof data.migrating === "boolean" ? data.migrating : undefined,
+        deleting: typeof data.deleting === "boolean" ? data.deleting : undefined,
+        backupCreating: typeof data.backupCreating === "boolean" ? data.backupCreating : undefined,
         bootOrder,
+        monthlyPeriodStart: asString(period?.start) || undefined,
+        monthlyPeriodEnd: asString(period?.end) || undefined,
+        serverCreatedAt: asString(data.created) || undefined,
         trafficRxBytes: parseUnitNumber(traffic?.rx),
         trafficTxBytes: parseUnitNumber(traffic?.tx),
         ipv4List: netInfo.ipv4List,
@@ -257,11 +295,7 @@ function parseVirtfusionServerData(data: Record<string, unknown>, latencyMs: num
     const suspended = Boolean(data.suspended);
     const deleting = Boolean(data.deleting);
     const { powerState, isRunningFlag } = extractPowerState(data);
-    const isOnline =
-        !suspended &&
-        !deleting &&
-        (isRunningFlag !== null ? isRunningFlag : !OFFLINE_STATES.has(powerState));
-
+    const status = resolveStatus(suspended, deleting, powerState, isRunningFlag);
     const netInfo = extractIpLists(data);
 
     return {
@@ -271,7 +305,8 @@ function parseVirtfusionServerData(data: Record<string, unknown>, latencyMs: num
         primaryIp: netInfo.primaryIp,
         suspended,
         powerState,
-        isOnline,
+        status,
+        isOnline: status === "online",
         details: extractDetails(data, netInfo),
         metrics: extractMetrics(data, latencyMs),
     };
@@ -314,7 +349,7 @@ export async function fetchVirtfusionServer(
     serverId: string,
     apiToken: string
 ): Promise<VirtfusionSnapshot> {
-    const url = `${panelUrl}/api/server/${encodeURIComponent(serverId)}?state=`;
+    const url = `${panelUrl}/api/server/${encodeURIComponent(serverId)}?state=true`;
     const startedAt = Date.now();
     const response = await fetch(url, {
         method: "GET",

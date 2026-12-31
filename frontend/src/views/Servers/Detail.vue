@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft, OctagonAlert, Pencil, Power, PowerOff, RefreshCw, RotateCw, Trash2 } from "@lucide/vue";
+import { ArrowLeft, Copy, Cpu, HardDrive, MemoryStick, OctagonAlert, Pencil, Power, PowerOff, RefreshCw, RotateCw, Trash2 } from "@lucide/vue";
 import { computed, onMounted, ref, shallowRef } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 
@@ -7,6 +7,7 @@ import ServerCharts from "@/components/Servers/ServerCharts.vue";
 import ServerForm from "@/components/Servers/ServerForm.vue";
 import ServerOfflineState from "@/components/Servers/ServerOfflineState.vue";
 import { isNetworkError, useOnlineStatus } from "@/composables/useOnlineStatus";
+import { copyText } from "@/core/native/device";
 import type {
   DowntimeEvent,
   LogRange,
@@ -169,6 +170,11 @@ async function remove(): Promise<void> {
   }
 }
 
+async function copyIp(ip: string): Promise<void> {
+  await copyText(ip);
+  toast.show("IP copied.");
+}
+
 function formatDateTime(ms: number | null): string {
   if (!ms) return "—";
   return new Date(ms).toLocaleString();
@@ -195,7 +201,7 @@ function formatBytes(bytes?: number | null): string {
         All servers
       </RouterLink>
 
-      <div v-if="server" class="flex items-center gap-2">
+      <div v-if="server && isOnline && !isOfflineError" class="flex items-center gap-2">
         <AppButton variant="secondary" :disabled="isBusy" @click="refresh">
           <RefreshCw :size="16" :class="{ 'animate-spin': isBusy && !activePower }" />
           Refresh
@@ -218,33 +224,75 @@ function formatBytes(bytes?: number | null): string {
     </div>
 
     <template v-else-if="server">
-      <!-- Overview & Power Controls -->
+      <!-- Control Panel Header & Power Controls -->
       <Panel>
-        <div class="space-y-4 p-5">
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h1 class="text-xl font-semibold text-paper">
-                {{ server.label || server.hostname || `Server #${server.serverId}` }}
-              </h1>
-              <p class="mt-0.5 text-sm text-ash">{{ server.panelUrl }} · Server ID {{ server.serverId }}</p>
+        <div class="space-y-5 p-5">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2.5">
+                <h1 class="text-xl font-semibold text-paper">
+                  {{ server.label || server.hostname || `Server #${server.serverId}` }}
+                </h1>
+                <span
+                  v-if="server.suspended"
+                  class="rounded-full bg-danger/15 px-2.5 py-0.5 text-xs font-semibold uppercase text-danger"
+                >
+                  Suspended
+                </span>
+                <span
+                  class="rounded-full px-2.5 py-0.5 text-xs font-semibold uppercase"
+                  :class="{
+                    'bg-success/15 text-success': server.lastStatus === 'online',
+                    'bg-danger/15 text-danger': server.lastStatus === 'offline',
+                    'bg-surface text-ash': server.lastStatus === 'unknown',
+                  }"
+                >
+                  {{ server.lastStatus }} · {{ server.powerState }}
+                </span>
+              </div>
+              <p class="mt-1 truncate text-sm text-ash">
+                {{ server.hostname || server.panelUrl }}
+                <template v-if="server.primaryIp">
+                  ·
+                  <button
+                    type="button"
+                    class="inline-flex items-center gap-1 font-mono text-paper hover:text-signal"
+                    @click="copyIp(server.primaryIp)"
+                  >
+                    {{ server.primaryIp }}
+                    <Copy :size="12" />
+                  </button>
+                </template>
+              </p>
             </div>
-            <div class="flex items-center gap-2">
-              <span
-                v-if="server.suspended"
-                class="rounded-full bg-danger/15 px-3 py-1 text-xs font-semibold uppercase text-danger"
-              >
-                Suspended
-              </span>
-              <span
-                class="rounded-full px-3 py-1 text-xs font-semibold uppercase"
-                :class="{
-                  'bg-success/15 text-success': server.lastStatus === 'online',
-                  'bg-danger/15 text-danger': server.lastStatus === 'offline',
-                  'bg-surface text-ash': server.lastStatus === 'unknown',
-                }"
-              >
-                {{ server.lastStatus }} ({{ server.powerState }})
-              </span>
+          </div>
+
+          <!-- Hardware Quick-Specs -->
+          <div class="grid grid-cols-3 gap-2.5">
+            <div class="flex items-center gap-2.5 rounded-xl border border-line bg-surface/60 px-3 py-2.5">
+              <Cpu :size="16" class="shrink-0 text-signal" />
+              <div class="min-w-0">
+                <p class="text-[11px] text-ash">CPU</p>
+                <p class="truncate text-sm font-semibold text-paper">
+                  {{ server.details?.cpuCores ? `${server.details.cpuCores} vCPU` : "—" }}
+                </p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2.5 rounded-xl border border-line bg-surface/60 px-3 py-2.5">
+              <MemoryStick :size="16" class="shrink-0 text-signal" />
+              <div class="min-w-0">
+                <p class="text-[11px] text-ash">Memory</p>
+                <p class="truncate text-sm font-semibold text-paper">{{ formatMemory(server.details?.memoryMb) }}</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2.5 rounded-xl border border-line bg-surface/60 px-3 py-2.5">
+              <HardDrive :size="16" class="shrink-0 text-signal" />
+              <div class="min-w-0">
+                <p class="text-[11px] text-ash">Storage</p>
+                <p class="truncate text-sm font-semibold text-paper">
+                  {{ server.details?.diskGb ? `${server.details.diskGb} GB` : "—" }}
+                </p>
+              </div>
             </div>
           </div>
 
@@ -252,23 +300,23 @@ function formatBytes(bytes?: number | null): string {
             {{ server.lastError }}
           </p>
 
-          <!-- Power Actions -->
+          <!-- State-Filtered Power Actions -->
           <div class="space-y-2 border-t border-line pt-4">
             <p class="text-xs font-medium uppercase tracking-wide text-ash">Power Controls</p>
             <div class="flex flex-wrap gap-2">
-              <AppButton :disabled="isBusy || isRunning" @click="runPower('boot')">
+              <AppButton v-if="!isRunning" :disabled="isBusy" @click="runPower('boot')">
                 <Power :size="16" />
                 {{ activePower === "boot" ? "Booting..." : "Boot" }}
               </AppButton>
-              <AppButton variant="secondary" :disabled="isBusy || isStopped" @click="runPower('restart')">
+              <AppButton v-if="!isStopped" variant="secondary" :disabled="isBusy" @click="runPower('restart')">
                 <RotateCw :size="16" :class="{ 'animate-spin': activePower === 'restart' }" />
                 {{ activePower === "restart" ? "Restarting..." : "Restart" }}
               </AppButton>
-              <AppButton variant="secondary" :disabled="isBusy || isStopped" @click="runPower('shutdown')">
+              <AppButton v-if="!isStopped" variant="secondary" :disabled="isBusy" @click="runPower('shutdown')">
                 <PowerOff :size="16" />
                 {{ activePower === "shutdown" ? "Shutting down..." : "Shutdown" }}
               </AppButton>
-              <AppButton variant="danger" :disabled="isBusy || isStopped" @click="runPower('poweroff')">
+              <AppButton v-if="!isStopped" variant="danger" :disabled="isBusy" @click="runPower('poweroff')">
                 <OctagonAlert :size="16" />
                 {{ activePower === "poweroff" ? "Powering off..." : "Force Power Off" }}
               </AppButton>
@@ -277,96 +325,89 @@ function formatBytes(bytes?: number | null): string {
         </div>
       </Panel>
 
-      <!-- Full Server Information -->
-      <Panel title="Server Information">
-        <dl class="grid grid-cols-1 gap-4 p-5 text-sm sm:grid-cols-2 lg:grid-cols-3">
-          <div>
-            <dt class="text-ash">Hostname</dt>
-            <dd class="font-medium text-paper">{{ server.hostname || "—" }}</dd>
-          </div>
-          <div>
-            <dt class="text-ash">Primary IPv4</dt>
-            <dd class="font-mono font-medium text-paper">{{ server.primaryIp || "—" }}</dd>
-          </div>
-          <div>
-            <dt class="text-ash">Operating System</dt>
-            <dd class="font-medium text-paper">{{ server.details?.osName || "—" }}</dd>
-          </div>
-          <div>
-            <dt class="text-ash">CPU / Memory / Disk</dt>
-            <dd class="font-medium text-paper">
-              {{ server.details?.cpuCores ? `${server.details.cpuCores} vCPU` : "—" }}
-              · {{ formatMemory(server.details?.memoryMb) }}
-              · {{ server.details?.diskGb ? `${server.details.diskGb} GB` : "—" }}
-            </dd>
-          </div>
-          <div>
-            <dt class="text-ash">Bandwidth Allocation</dt>
-            <dd class="font-medium text-paper">
-              {{ server.details?.bandwidthGb ? `${server.details.bandwidthGb} GB` : "—" }}
-            </dd>
-          </div>
-          <div>
-            <dt class="text-ash">Node / Location</dt>
-            <dd class="font-medium text-paper">
-              {{ server.details?.nodeName || "—" }}
-              <template v-if="server.details?.location"> ({{ server.details.location }})</template>
-            </dd>
-          </div>
-          <div v-if="server.details?.planName || server.details?.hypervisor">
-            <dt class="text-ash">Plan / Hypervisor</dt>
-            <dd class="font-medium text-paper">
-              {{ [server.details?.planName, server.details?.hypervisor].filter(Boolean).join(" · ") }}
-            </dd>
-          </div>
-          <div v-if="(server.details?.ipv4List?.length ?? 0) > 1">
-            <dt class="text-ash">All IPv4 Addresses</dt>
-            <dd class="font-mono text-xs text-paper">{{ server.details?.ipv4List?.join(", ") }}</dd>
-          </div>
-          <div v-if="(server.details?.ipv6List?.length ?? 0) > 0">
-            <dt class="text-ash">IPv6 Addresses</dt>
-            <dd class="break-all font-mono text-xs text-paper">{{ server.details?.ipv6List?.join(", ") }}</dd>
-          </div>
-          <div v-if="server.details?.mac">
-            <dt class="text-ash">MAC Address</dt>
-            <dd class="font-mono text-paper">{{ server.details.mac }}</dd>
-          </div>
-          <div v-if="server.details?.trafficRxBytes !== undefined || server.details?.trafficTxBytes !== undefined">
-            <dt class="text-ash">Network Traffic (RX / TX)</dt>
-            <dd class="font-mono text-xs text-paper">
-              {{ formatBytes(server.details?.trafficRxBytes) }} / {{ formatBytes(server.details?.trafficTxBytes) }}
-            </dd>
-          </div>
-          <div v-if="server.details?.bootOrder?.length">
-            <dt class="text-ash">Boot Order</dt>
-            <dd class="font-mono text-xs text-paper">{{ server.details.bootOrder.join(" → ") }}</dd>
-          </div>
-          <div v-if="server.details?.uuid">
-            <dt class="text-ash">UUID</dt>
-            <dd class="break-all font-mono text-xs text-paper">{{ server.details.uuid }}</dd>
-          </div>
-          <div>
-            <dt class="text-ash">API Token</dt>
-            <dd class="font-mono text-paper">••••{{ server.tokenHint }}</dd>
-          </div>
-          <div>
-            <dt class="text-ash">Last Checked</dt>
-            <dd class="text-paper">{{ formatDateTime(server.lastCheckedAt) }}</dd>
-          </div>
-          <div>
-            <dt class="text-ash">Last Downtime</dt>
-            <dd class="text-paper">{{ formatDateTime(server.lastDownAt) }}</dd>
-          </div>
-        </dl>
-      </Panel>
+      <!-- Highlighted Control Panel Details -->
+      <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <Panel title="Network & Routing">
+          <dl class="grid grid-cols-1 gap-3.5 p-5 text-sm sm:grid-cols-2">
+            <div>
+              <dt class="text-xs text-ash">Primary IPv4</dt>
+              <dd class="font-mono font-medium text-paper">{{ server.primaryIp || "—" }}</dd>
+            </div>
+            <div>
+              <dt class="text-xs text-ash">Gateway / Netmask</dt>
+              <dd class="font-mono text-xs text-paper">
+                {{ server.details?.gateway || "—" }} / {{ server.details?.netmask || "—" }}
+              </dd>
+            </div>
+            <div>
+              <dt class="text-xs text-ash">MAC Address</dt>
+              <dd class="font-mono text-paper">{{ server.details?.mac || "—" }}</dd>
+            </div>
+            <div>
+              <dt class="text-xs text-ash">Bandwidth Limit</dt>
+              <dd class="font-medium text-paper">
+                {{ server.details?.bandwidthGb ? `${server.details.bandwidthGb} GB` : "Unlimited" }}
+              </dd>
+            </div>
+            <div>
+              <dt class="text-xs text-ash">Traffic (RX / TX)</dt>
+              <dd class="font-mono text-xs text-paper">
+                {{ formatBytes(server.details?.trafficRxBytes) }} / {{ formatBytes(server.details?.trafficTxBytes) }}
+              </dd>
+            </div>
+            <div v-if="(server.details?.ipv4List?.length ?? 0) > 1">
+              <dt class="text-xs text-ash">All IPv4</dt>
+              <dd class="font-mono text-xs text-paper">{{ server.details?.ipv4List?.join(", ") }}</dd>
+            </div>
+            <div v-if="(server.details?.ipv6List?.length ?? 0) > 0" class="sm:col-span-2">
+              <dt class="text-xs text-ash">IPv6 Addresses</dt>
+              <dd class="break-all font-mono text-xs text-paper">{{ server.details?.ipv6List?.join(", ") }}</dd>
+            </div>
+          </dl>
+        </Panel>
 
-      <!-- 30-Day Charts & 5-Min Check Logs -->
+        <Panel title="System">
+          <dl class="grid grid-cols-1 gap-3.5 p-5 text-sm sm:grid-cols-2">
+            <div>
+              <dt class="text-xs text-ash">Hostname</dt>
+              <dd class="truncate font-medium text-paper">{{ server.hostname || "—" }}</dd>
+            </div>
+            <div>
+              <dt class="text-xs text-ash">Boot Order</dt>
+              <dd class="font-mono text-xs text-paper">
+                {{ server.details?.bootOrder?.length ? server.details.bootOrder.join(" → ") : "—" }}
+              </dd>
+            </div>
+            <div>
+              <dt class="text-xs text-ash">Last Checked</dt>
+              <dd class="text-paper">{{ formatDateTime(server.lastCheckedAt) }}</dd>
+            </div>
+            <div>
+              <dt class="text-xs text-ash">Last Downtime</dt>
+              <dd class="text-paper">{{ formatDateTime(server.lastDownAt) }}</dd>
+            </div>
+            <div v-if="server.details?.osName">
+              <dt class="text-xs text-ash">Operating System</dt>
+              <dd class="text-paper">{{ server.details.osName }}</dd>
+            </div>
+            <div v-if="server.details?.uuid" class="sm:col-span-2">
+              <dt class="text-xs text-ash">Server UUID</dt>
+              <dd class="break-all font-mono text-xs text-paper">{{ server.details.uuid }}</dd>
+            </div>
+          </dl>
+        </Panel>
+      </div>
+
+      <!-- ECharts Telemetry & 30-Day Logs -->
       <ServerCharts
         :logs="logs"
         :recent-logs="recentLogs"
         :summary="summary"
         :range="range"
         :memory-total-mb="server.details?.memoryMb"
+        :bandwidth-limit-gb="server.details?.bandwidthGb"
+        :traffic-rx-bytes="server.details?.trafficRxBytes"
+        :traffic-tx-bytes="server.details?.trafficTxBytes"
         :is-loading="isLogsLoading"
         @update:range="changeRange"
       />

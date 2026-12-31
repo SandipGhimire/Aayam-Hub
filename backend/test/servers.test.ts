@@ -89,7 +89,7 @@ const mockPanel = createHttpServer((req, res) => {
         return;
     }
 
-    if (req.method === "GET" && req.url?.startsWith("/api/server/6b32bae9-83e9-44f9-afd4-244f1fa27a49")) {
+    if (req.method === "GET" && req.url === "/api/server/6b32bae9-83e9-44f9-afd4-244f1fa27a49?state=true") {
         res.setHeader("Content-Type", "application/json");
         res.end(
             JSON.stringify({
@@ -99,7 +99,7 @@ const mockPanel = createHttpServer((req, res) => {
         return;
     }
 
-    if (req.method === "GET" && req.url?.startsWith("/api/server/c23c0144-dd3a-4193-aaeb-bea5ad5e4ac0")) {
+    if (req.method === "GET" && req.url === "/api/server/c23c0144-dd3a-4193-aaeb-bea5ad5e4ac0?state=true") {
         res.setHeader("Content-Type", "application/json");
         res.end(
             JSON.stringify({
@@ -170,7 +170,7 @@ test("adds a VirtFusion VPS, encrypts token, controls power, and records downtim
     assert.equal(created.data.hostname, "edge-node.example.com");
     assert.equal(created.data.primaryIp, "203.0.113.10");
     assert.equal(created.data.lastStatus, "online");
-    assert.equal(created.data.tokenHint, "9876");
+    assert.equal("tokenHint" in created.data, false);
     assert.equal("tokenEnc" in created.data, false);
     assert.equal(seenAuth, "Bearer vf_secret_token_9876");
 

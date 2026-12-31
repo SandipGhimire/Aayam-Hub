@@ -32,6 +32,7 @@
     "@wefterjs/share": "^1.1.0",
     "@wefterjs/storage": "^1.1.0",
     "axios": "^1.23.0",
+    "echarts": "^6.1.0",
     "nepali-date-library": "1.1.16",
     "otpauth": "^9.6.0",
     "pinia": "^4.1.1",

@@ -80,7 +80,7 @@ async function submit(): Promise<void> {
         :label="server ? 'API Token (leave blank to keep current)' : 'API Token'"
         type="password"
         :required="!server"
-        :placeholder="server ? `Current ends in ••••${server.tokenHint}` : 'VirtFusion Bearer token'"
+        :placeholder="server ? 'Saved securely (leave blank to keep)' : 'VirtFusion Bearer token'"
       />
 
       <p v-if="error" class="text-sm text-danger">{{ error }}</p>
