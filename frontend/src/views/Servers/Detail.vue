@@ -250,10 +250,10 @@ function formatBytes(bytes?: number | null): string {
                   {{ server.lastStatus }} · {{ server.powerState }}
                 </span>
               </div>
-              <p class="mt-1 truncate text-sm text-ash">
-                {{ server.hostname || server.panelUrl }}
+              <p v-if="server.hostname || server.primaryIp" class="mt-1 truncate text-sm text-ash">
+                {{ server.hostname }}
                 <template v-if="server.primaryIp">
-                  ·
+                  <template v-if="server.hostname"> · </template>
                   <button
                     type="button"
                     class="inline-flex items-center gap-1 font-mono text-paper hover:text-signal"
