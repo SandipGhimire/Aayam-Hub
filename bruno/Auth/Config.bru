@@ -1,0 +1,19 @@
+meta {
+  name: Auth Config
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/auth/config
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Returns public auth settings such as whether Cloudflare Turnstile is enabled.
+}

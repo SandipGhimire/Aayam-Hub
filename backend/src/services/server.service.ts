@@ -14,6 +14,7 @@ import type {
 import { HttpError } from "../utils/httpError.ts";
 import { logger } from "../utils/logger.ts";
 import { decryptSecret, encryptSecret } from "./crypto.service.ts";
+import { sendPushToUser } from "./push.service.ts";
 import {
     fetchVirtfusionServer,
     fetchVirtfusionServers,
@@ -103,6 +104,39 @@ function requireRow(userId: string, id: string): ServerRow {
     return row;
 }
 
+function formatDowntimeDuration(ms: number): string {
+    const minutes = Math.max(1, Math.round(ms / 60_000));
+    if (minutes < 60) return `${minutes}m`;
+    const hours = Math.floor(minutes / 60);
+    const rem = minutes % 60;
+    return rem > 0 ? `${hours}h ${rem}m` : `${hours}h`;
+}
+
+function notifyTransition(
+    row: ServerRow,
+    transition: "down" | "recovered",
+    reason: string,
+    downtimeMs?: number
+): void {
+    const name = row.label || row.hostname || row.serverId;
+    const payload =
+        transition === "down"
+            ? {
+                  title: `VPS Offline: ${name}`,
+                  body: reason || "Server is unreachable or powered off.",
+                  data: { route: `/servers/${row.id}`, serverId: row.id, status: "down" },
+              }
+            : {
+                  title: `VPS Recovered: ${name}`,
+                  body: downtimeMs ? `Back online after ${formatDowntimeDuration(downtimeMs)}.` : "Back online.",
+                  data: { route: `/servers/${row.id}`, serverId: row.id, status: "recovered" },
+              };
+
+    void sendPushToUser(row.userId, payload).catch((error) => {
+        logger.warn(`Push notification failed for server ${row.id}: ${error instanceof Error ? error.message : String(error)}`);
+    });
+}
+
 function recordTransition(row: ServerRow, nextStatus: "online" | "offline", reason: string, now: number): void {
     const openEvent = db
         .select()
@@ -125,12 +159,14 @@ function recordTransition(row: ServerRow, nextStatus: "online" | "offline", reas
             })
             .run();
         logger.warn(`VPS offline: ${row.label || row.hostname || row.serverId} (${reason})`);
+        notifyTransition(row, "down", reason);
     } else if (nextStatus === "online" && openEvent) {
         db.update(vpsDowntimeEvents)
             .set({ status: "recovered", endedAt: now })
             .where(eq(vpsDowntimeEvents.id, openEvent.id))
             .run();
         logger.info(`VPS recovered: ${row.label || row.hostname || row.serverId}`);
+        notifyTransition(row, "recovered", "", now - openEvent.startedAt);
     }
 }
 

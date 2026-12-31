@@ -1,0 +1,27 @@
+meta {
+  name: Send Test
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/notifications/test
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "title": "Aayam Hub",
+    "body": "Test push notification",
+    "route": "/money/subscriptions"
+  }
+}
+
+assert {
+  res.status: eq 200
+}

@@ -1,0 +1,25 @@
+meta {
+  name: Remove Token
+  type: http
+  seq: 4
+}
+
+delete {
+  url: {{baseUrl}}/notifications/token
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "target": "example-fcm-device-token"
+  }
+}
+
+assert {
+  res.status: eq 200
+}

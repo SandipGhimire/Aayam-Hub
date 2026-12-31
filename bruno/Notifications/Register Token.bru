@@ -1,0 +1,26 @@
+meta {
+  name: Register Token
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/notifications/token
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "provider": "fcm",
+    "target": "example-fcm-device-token"
+  }
+}
+
+assert {
+  res.status: eq 200
+}

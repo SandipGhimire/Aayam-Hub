@@ -1,0 +1,26 @@
+meta {
+  name: Update Server
+  type: http
+  seq: 9
+}
+
+patch {
+  url: {{baseUrl}}/servers/{{serverDbId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "label": "EDGE-01",
+    "groupName": "Edge"
+  }
+}
+
+assert {
+  res.status: eq 200
+}

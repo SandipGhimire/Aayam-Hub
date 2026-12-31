@@ -1,0 +1,33 @@
+meta {
+  name: Import
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/servers/import
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "panelUrl": "https://my.vpshub.in",
+    "apiToken": "vf-api-token",
+    "groupName": "Production",
+    "servers": [
+      {
+        "serverId": "95c99bcd-1800-4d40-a56c-6e91307262c0",
+        "label": "EDGE-01"
+      }
+    ]
+  }
+}
+
+assert {
+  res.status: eq 201
+}

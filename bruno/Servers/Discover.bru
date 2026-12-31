@@ -1,0 +1,26 @@
+meta {
+  name: Discover
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/servers/discover
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "panelUrl": "https://my.vpshub.in",
+    "apiToken": "vf-api-token"
+  }
+}
+
+assert {
+  res.status: eq 200
+}

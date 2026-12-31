@@ -1,0 +1,23 @@
+meta {
+  name: Get Server
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/servers/{{serverDbId}}?range=7d
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+params:query {
+  range: 7d
+}
+
+assert {
+  res.status: eq 200
+}

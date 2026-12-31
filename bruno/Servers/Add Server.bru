@@ -1,0 +1,33 @@
+meta {
+  name: Add Server
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/servers
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "label": "EDGE-01",
+    "groupName": "Production",
+    "panelUrl": "https://my.vpshub.in",
+    "serverId": "95c99bcd-1800-4d40-a56c-6e91307262c0",
+    "apiToken": "vf-api-token"
+  }
+}
+
+vars:post-response {
+  serverDbId: res.body.data.id
+}
+
+assert {
+  res.status: eq 201
+}

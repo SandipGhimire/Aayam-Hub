@@ -1,0 +1,23 @@
+meta {
+  name: Get Logs
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/servers/{{serverDbId}}/logs?range=30d
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+params:query {
+  range: 30d
+}
+
+assert {
+  res.status: eq 200
+}

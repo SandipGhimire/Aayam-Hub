@@ -1,0 +1,29 @@
+meta {
+  name: Power Action
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/servers/{{serverDbId}}/power
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "action": "restart"
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Valid actions: boot, restart, shutdown, poweroff.
+}
