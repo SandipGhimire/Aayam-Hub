@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { reactive, ref, watch } from "vue";
+import { computed, reactive, ref, watch } from "vue";
 
 import type { VpsServer } from "@/core/types/servers/server.type";
 import { errorMessage } from "@/core/utils/error.util";
@@ -14,10 +14,15 @@ const error = ref("");
 
 const form = reactive({
   label: "",
+  groupName: "",
   panelUrl: "",
   serverId: "",
   apiToken: "",
 });
+
+const existingGroups = computed(() =>
+  Array.from(new Set(store.servers.map((item) => item.groupName).filter(Boolean))).sort((a, b) => a.localeCompare(b)),
+);
 
 watch(
   isOpen,
@@ -25,6 +30,7 @@ watch(
     if (!open) return;
     error.value = "";
     form.label = props.server?.label ?? "";
+    form.groupName = props.server?.groupName ?? "";
     form.panelUrl = props.server?.panelUrl ?? "";
     form.serverId = props.server?.serverId ?? "";
     form.apiToken = "";
@@ -39,6 +45,7 @@ async function submit(): Promise<void> {
     if (props.server) {
       await store.updateServer(props.server.id, {
         label: form.label,
+        groupName: form.groupName,
         panelUrl: form.panelUrl,
         serverId: form.serverId,
         ...(form.apiToken.trim() ? { apiToken: form.apiToken.trim() } : {}),
@@ -46,6 +53,7 @@ async function submit(): Promise<void> {
     } else {
       await store.addServer({
         label: form.label,
+        groupName: form.groupName,
         panelUrl: form.panelUrl,
         serverId: form.serverId,
         apiToken: form.apiToken.trim(),
@@ -64,6 +72,16 @@ async function submit(): Promise<void> {
   <Modal v-model="isOpen" :title="server ? 'Edit VPS' : 'Add VirtFusion VPS'">
     <form class="space-y-4" @submit.prevent="submit">
       <FormField v-model="form.label" label="Label (optional)" placeholder="e.g. Edge Node 01" />
+
+      <FormField
+        v-model="form.groupName"
+        label="Group (optional)"
+        placeholder="e.g. Production, Edge, Backup"
+        list="server-group-suggestions"
+      />
+      <datalist id="server-group-suggestions">
+        <option v-for="group in existingGroups" :key="group" :value="group" />
+      </datalist>
 
       <FormField
         v-model="form.panelUrl"

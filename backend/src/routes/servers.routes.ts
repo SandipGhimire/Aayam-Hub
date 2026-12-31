@@ -7,11 +7,13 @@ import {
     importServersSchema,
     parseLogRange,
     powerActionSchema,
+    reorderServersSchema,
     updateServerSchema,
     type CreateServerInput,
     type DiscoverServersInput,
     type ImportServersInput,
     type PowerAction,
+    type ReorderServersInput,
     type UpdateServerInput,
 } from "../schemas/server.schema.ts";
 import {
@@ -25,6 +27,7 @@ import {
     listServers,
     powerServer,
     refreshServer,
+    reorderServers,
     updateServer,
 } from "../services/server.service.ts";
 import { sendData } from "../utils/response.ts";
@@ -50,6 +53,11 @@ export function serverRoutes(): Router {
     router.post("/import", validate(importServersSchema), async (req, res) => {
         const result = await importServers(req.userId, req.body as ImportServersInput);
         sendData(res, result, `Imported ${result.imported.length} server(s).`, 201);
+    });
+
+    router.post("/reorder", validate(reorderServersSchema), (req, res) => {
+        const servers = reorderServers(req.userId, req.body as ReorderServersInput);
+        sendData(res, { servers }, "Order saved.");
     });
 
     router.post("/alerts/:alertId/ack", (req, res) => {

@@ -8,6 +8,7 @@ import type {
     ImportServersInput,
     LogRange,
     PowerAction,
+    ReorderServersInput,
     UpdateServerInput,
 } from "../schemas/server.schema.ts";
 import { HttpError } from "../utils/httpError.ts";
@@ -37,6 +38,8 @@ type MetricLogRow = typeof vpsMetricLogs.$inferSelect;
 export interface PublicServer {
     id: string;
     label: string;
+    groupName: string;
+    sortOrder: number;
     panelUrl: string;
     serverId: string;
     lastStatus: "online" | "offline" | "unknown";
@@ -211,7 +214,7 @@ export function listServers(userId: string): { servers: PublicServer[]; alerts: 
         .select()
         .from(vpsServers)
         .where(eq(vpsServers.userId, userId))
-        .orderBy(desc(vpsServers.createdAt))
+        .orderBy(asc(vpsServers.sortOrder), desc(vpsServers.createdAt))
         .all();
 
     const byId = new Map(rows.map((row) => [row.id, row]));
@@ -429,6 +432,7 @@ export async function importServers(
         existingIds.add(item.serverId);
         const created = await createServer(userId, {
             label: item.label ?? "",
+            groupName: input.groupName ?? "",
             panelUrl: input.panelUrl,
             serverId: item.serverId,
             apiToken: input.apiToken,
@@ -450,6 +454,8 @@ export async function createServer(userId: string, input: CreateServerInput): Pr
             id,
             userId,
             label: input.label,
+            groupName: input.groupName ?? "",
+            sortOrder: 0,
             panelUrl: input.panelUrl,
             serverId: input.serverId,
             tokenEnc,
@@ -481,6 +487,7 @@ export async function updateServer(userId: string, id: string, input: UpdateServ
     db.update(vpsServers)
         .set({
             ...(input.label !== undefined ? { label: input.label } : {}),
+            ...(input.groupName !== undefined ? { groupName: input.groupName } : {}),
             ...(input.panelUrl !== undefined ? { panelUrl: input.panelUrl } : {}),
             ...(input.serverId !== undefined ? { serverId: input.serverId } : {}),
             ...(input.apiToken !== undefined
@@ -518,6 +525,23 @@ export async function powerServer(userId: string, id: string, action: PowerActio
     const apiToken = decryptSecret(row.tokenEnc, row.userId, row.id);
     await sendVirtfusionPower(row.panelUrl, row.serverId, apiToken, action);
     return refreshServer(userId, id);
+}
+
+export function reorderServers(userId: string, input: ReorderServersInput): PublicServer[] {
+    const now = Date.now();
+    db.transaction((tx) => {
+        for (const item of input.items) {
+            tx.update(vpsServers)
+                .set({
+                    sortOrder: item.sortOrder,
+                    ...(item.groupName !== undefined ? { groupName: item.groupName } : {}),
+                    updatedAt: now,
+                })
+                .where(and(eq(vpsServers.id, item.id), eq(vpsServers.userId, userId)))
+                .run();
+        }
+    });
+    return listServers(userId).servers;
 }
 
 export function ackAlert(userId: string, alertId: string): void {

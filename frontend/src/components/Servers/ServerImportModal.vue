@@ -16,6 +16,7 @@ const toast = useToastStore();
 const form = reactive({
   panelUrl: "",
   apiToken: "",
+  groupName: "",
 });
 
 const step = ref<"connect" | "select">("connect");
@@ -28,6 +29,7 @@ watch(isOpen, (open) => {
   if (!open) return;
   step.value = "connect";
   error.value = "";
+  form.groupName = "";
   discovered.value = [];
   selectedIds.value = new Set();
 });
@@ -84,6 +86,7 @@ async function importSelected(): Promise<void> {
     const result = await store.importServers({
       panelUrl: form.panelUrl.trim(),
       apiToken: form.apiToken.trim(),
+      ...(form.groupName.trim() ? { groupName: form.groupName.trim() } : {}),
       servers: payloadServers,
     });
     toast.show(`Imported ${result.imported.length} server(s).`);
@@ -132,6 +135,12 @@ function openManual(): void {
         type="password"
         required
         placeholder="VirtFusion Bearer token"
+      />
+
+      <FormField
+        v-model="form.groupName"
+        label="Assign to Group (optional)"
+        placeholder="e.g. Production, Edge"
       />
 
       <p v-if="error" class="text-sm text-danger">{{ error }}</p>
@@ -219,6 +228,12 @@ function openManual(): void {
           </div>
         </button>
       </div>
+
+      <FormField
+        v-model="form.groupName"
+        label="Assign to Group (optional)"
+        placeholder="e.g. Production, Edge"
+      />
 
       <p v-if="error" class="text-sm text-danger">{{ error }}</p>
 

@@ -45,6 +45,8 @@ export interface ServerMetrics {
 export interface VpsServer {
   id: string;
   label: string;
+  groupName: string;
+  sortOrder: number;
   panelUrl: string;
   serverId: string;
   lastStatus: ServerStatus;
@@ -131,11 +133,13 @@ export interface DiscoverServersPayload {
 export interface ImportServersPayload {
   panelUrl: string;
   apiToken: string;
+  groupName?: string;
   servers: Array<{ serverId: string; label?: string }>;
 }
 
 export interface CreateServerPayload {
   label?: string;
+  groupName?: string;
   panelUrl: string;
   serverId: string;
   apiToken: string;
@@ -143,7 +147,14 @@ export interface CreateServerPayload {
 
 export interface UpdateServerPayload {
   label?: string;
+  groupName?: string;
   panelUrl?: string;
   serverId?: string;
   apiToken?: string;
+}
+
+export interface ReorderServerItem {
+  id: string;
+  sortOrder: number;
+  groupName?: string;
 }

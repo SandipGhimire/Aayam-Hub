@@ -13,6 +13,7 @@ import type {
   ImportServersPayload,
   LogRange,
   PowerAction,
+  ReorderServerItem,
   ServerDetailResponse,
   ServerLogSummary,
   ServerMetricLog,
@@ -116,6 +117,24 @@ export const useServersStore = defineStore("servers", () => {
     alerts.value = alerts.value.filter((item) => item.id !== alertId);
   }
 
+  async function reorderServers(items: ReorderServerItem[]): Promise<void> {
+    const orderMap = new Map(items.map((item) => [item.id, item]));
+    servers.value = servers.value
+      .map((server) => {
+        const update = orderMap.get(server.id);
+        if (!update) return server;
+        return {
+          ...server,
+          sortOrder: update.sortOrder,
+          ...(update.groupName !== undefined ? { groupName: update.groupName } : {}),
+        };
+      })
+      .sort((a, b) => a.sortOrder - b.sortOrder);
+
+    const { data } = await api.post<ApiResponse<{ servers: VpsServer[] }>>(endpoints.reorder, { items });
+    servers.value = data.data.servers;
+  }
+
   return {
     servers,
     alerts,
@@ -133,5 +152,6 @@ export const useServersStore = defineStore("servers", () => {
     refreshServer,
     sendPower,
     dismissAlert,
+    reorderServers,
   };
 });

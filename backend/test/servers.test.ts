@@ -254,6 +254,23 @@ test("discovers servers from panel token, imports them, and records metric logs"
 
     // Detail includes full server info, parsed specs, traffic, logs, and summary
     const edgeId = imported.data.imported[0].id;
+    const backupId = imported.data.imported[1].id;
+    const reordered = await request(
+        "POST",
+        "/servers/reorder",
+        {
+            items: [
+                { id: backupId, sortOrder: 0, groupName: "Backup" },
+                { id: edgeId, sortOrder: 1, groupName: "Production" },
+            ],
+        },
+        accessToken
+    );
+    assert.equal(reordered.status, 200);
+    assert.equal(reordered.data.servers[0].id, backupId);
+    assert.equal(reordered.data.servers[0].groupName, "Backup");
+    assert.equal(reordered.data.servers[1].groupName, "Production");
+
     const detail = await request("GET", `/servers/${edgeId}?range=30d`, undefined, accessToken);
     assert.equal(detail.status, 200);
     assert.equal(detail.data.server.details.cpuCores, 2);

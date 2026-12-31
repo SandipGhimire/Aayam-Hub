@@ -224,6 +224,8 @@ export const vpsServers = sqliteTable(
         hostname: text("hostname").notNull().default(""),
         primaryIp: text("primary_ip").notNull().default(""),
         suspended: integer("suspended", { mode: "boolean" }).notNull().default(false),
+        groupName: text("group_name").notNull().default(""),
+        sortOrder: integer("sort_order").notNull().default(0),
         detailsJson: text("details_json").notNull().default("{}"),
         lastError: text("last_error").notNull().default(""),
         lastCheckedAt: integer("last_checked_at"),

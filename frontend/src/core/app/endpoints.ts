@@ -25,6 +25,7 @@ export const servers = {
   all: "/servers",
   discover: "/servers/discover",
   import: "/servers/import",
+  reorder: "/servers/reorder",
   item: (id: string) => `/servers/${id}`,
   logs: (id: string) => `/servers/${id}/logs`,
   refresh: (id: string) => `/servers/${id}/refresh`,

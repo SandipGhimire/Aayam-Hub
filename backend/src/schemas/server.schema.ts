@@ -14,6 +14,7 @@ const serverIdSchema = z
 
 export const createServerSchema = z.object({
     label: z.string().trim().max(80).optional().default(""),
+    groupName: z.string().trim().max(60).optional().default(""),
     panelUrl: panelUrlSchema,
     serverId: serverIdSchema,
     apiToken: z.string().trim().min(8, "API token is too short.").max(4096),
@@ -22,6 +23,7 @@ export const createServerSchema = z.object({
 export const updateServerSchema = z
     .object({
         label: z.string().trim().max(80).optional(),
+        groupName: z.string().trim().max(60).optional(),
         panelUrl: panelUrlSchema.optional(),
         serverId: serverIdSchema.optional(),
         apiToken: z.string().trim().min(8, "API token is too short.").max(4096).optional(),
@@ -40,6 +42,7 @@ export const discoverServersSchema = z.object({
 export const importServersSchema = z.object({
     panelUrl: panelUrlSchema,
     apiToken: z.string().trim().min(8, "API token is too short.").max(4096),
+    groupName: z.string().trim().max(60).optional().default(""),
     servers: z
         .array(
             z.object({
@@ -49,6 +52,19 @@ export const importServersSchema = z.object({
         )
         .min(1, "Select at least one server to import.")
         .max(100),
+});
+
+export const reorderServersSchema = z.object({
+    items: z
+        .array(
+            z.object({
+                id: z.string().trim().min(1),
+                sortOrder: z.number().int().min(0),
+                groupName: z.string().trim().max(60).optional(),
+            })
+        )
+        .min(1)
+        .max(200),
 });
 
 export type LogRange = "24h" | "7d" | "30d";
@@ -63,3 +79,4 @@ export type UpdateServerInput = z.infer<typeof updateServerSchema>;
 export type PowerAction = z.infer<typeof powerActionSchema>["action"];
 export type DiscoverServersInput = z.infer<typeof discoverServersSchema>;
 export type ImportServersInput = z.infer<typeof importServersSchema>;
+export type ReorderServersInput = z.infer<typeof reorderServersSchema>;
