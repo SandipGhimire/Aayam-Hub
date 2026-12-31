@@ -15,6 +15,7 @@ export const newUserSchema = z.object({
 export const loginSchema = z.object({
     username,
     password: z.string().min(1, "Enter your password.").max(1000),
+    turnstileToken: z.string().trim().max(4096).optional(),
 });
 
 export const refreshTokenSchema = z.object({

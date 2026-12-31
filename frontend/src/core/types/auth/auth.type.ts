@@ -11,6 +11,7 @@ export interface TokenPair {
 export interface LoginInput {
   username: string;
   password: string;
+  turnstileToken?: string;
 }
 
 export type LoginResult = TokenPair & { user: AuthUser };
